@@ -21,12 +21,14 @@ export function renderDrivers(container, risks) {
       const text = `${d.label}: ${d.direction} the odds ×${factor.toFixed(2)} compared with the study average`;
       return `<div class="driver" title="${esc(text)}">
           <span class="driver__label">${esc(d.label)}</span>
-          <span class="driver__track" role="img" aria-label="${esc(text)}"><span class="driver__bar driver__bar--${d.direction}" data-w="${width}"></span></span>
-          <span class="driver__value">×${factor.toFixed(2)}</span>
+          <span class="driver__row">
+            <span class="driver__track" role="img" aria-label="${esc(text)}"><span class="driver__bar driver__bar--${d.direction}" data-w="${width}"></span></span>
+            <span class="driver__value">×${factor.toFixed(2)}</span>
+          </span>
         </div>`;
     }).join("");
     return `<section class="driver-block" aria-label="${esc(c.label)} drivers">
-        <div class="driver-block__head"><span class="cond-icon cond-icon--${c.key}">${icon(c.key)}</span>${esc(c.label)} · ${pct(r.probability)}%${levelPill(r.level)}</div>
+        <div class="driver-block__head"><span class="cond cond--${c.key}">${icon(c.key)}</span>${esc(c.label)}${levelPill(r.level)}</div>
         ${rows}
       </section>`;
   }).join("");

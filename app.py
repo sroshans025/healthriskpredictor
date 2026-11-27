@@ -8,10 +8,11 @@ import os
 import time
 import uuid
 
-from flask import Flask, g, jsonify, render_template, request, send_from_directory
+from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory, url_for
 from werkzeug.exceptions import HTTPException
 
 from backend import MODEL_VERSION, diabetes_level, model_info, predict_risk, prepare_models
+from content import FAQ, GUIDES, HABITS, LICENSE_URLS, PHOTOS
 from validation import validate_vitals
 
 logging.basicConfig(
@@ -34,10 +35,11 @@ MODEL_INFO = model_info(MODELS)
 
 
 def _asset_version() -> str:
-    """Short content hash of the static folder, used to bust browser caches."""
+    """Short content hash of CSS/JS, used to bust browser caches on deploy."""
     digest = hashlib.sha1()
-    for root, _, files in sorted(os.walk(app.static_folder)):
-        for name in sorted(files):
+    for folder in ("css", "js"):
+        root = os.path.join(app.static_folder, folder)
+        for name in sorted(os.listdir(root)):
             with open(os.path.join(root, name), "rb") as fh:
                 digest.update(fh.read())
     return digest.hexdigest()[:10]
@@ -48,7 +50,8 @@ ASSET_VERSION = _asset_version()
 
 @app.context_processor
 def inject_globals():
-    return {"asset_version": ASSET_VERSION, "model_version": MODEL_VERSION}
+    return {"asset_version": ASSET_VERSION, "model_version": MODEL_VERSION, "photos": PHOTOS,
+            "guides": GUIDES, "nav_page": request.endpoint}
 
 
 # --------------------------------------------------------------------------
@@ -126,7 +129,60 @@ def _unhandled(exc: Exception):
 
 @app.get("/")
 def home():
-    return render_template("index.html", model_info=MODEL_INFO)
+    return render_template("home.html", model_info=MODEL_INFO)
+
+
+@app.get("/check")
+def check():
+    return render_template("check.html")
+
+
+@app.get("/report")
+def report():
+    return render_template("report.html")
+
+
+@app.get("/history")
+def history():
+    return render_template("history.html")
+
+
+@app.get("/learn")
+def learn():
+    return render_template("learn.html")
+
+
+@app.get("/learn/<condition>")
+def guide(condition: str):
+    if condition not in GUIDES:
+        abort(404)
+    others = [k for k in GUIDES if k != condition]
+    return render_template("guide.html", key=condition, guide=GUIDES[condition], others=others)
+
+
+@app.get("/prevention")
+def prevention():
+    return render_template("prevention.html", habits=HABITS)
+
+
+@app.get("/faq")
+def faq():
+    return render_template("faq.html", faq=FAQ)
+
+
+@app.get("/about")
+def about():
+    return render_template("about.html", model_info=MODEL_INFO, license_urls=LICENSE_URLS)
+
+
+@app.get("/sitemap.xml")
+def sitemap():
+    pages = ["home", "check", "history", "learn", "prevention", "faq", "about"]
+    urls = [url_for(p, _external=True) for p in pages]
+    urls += [url_for("guide", condition=k, _external=True) for k in GUIDES]
+    body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    return app.response_class(xml, mimetype="application/xml")
 
 
 @app.get("/robots.txt")

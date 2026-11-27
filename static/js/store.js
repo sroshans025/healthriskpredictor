@@ -86,3 +86,11 @@ export function restoreEntry(entry, index) {
 }
 
 export const clearHistory = () => write(KEYS.history, []);
+
+// ---------- Latest unsaved report (when history saving is off) ----------
+export function setSessionReport(state) {
+  try { sessionStorage.setItem("hrp.session.v1", JSON.stringify(state)); } catch { memory.set("session", state); }
+}
+export function getSessionReport() {
+  try { return JSON.parse(sessionStorage.getItem("hrp.session.v1")); } catch { return memory.get("session") || null; }
+}

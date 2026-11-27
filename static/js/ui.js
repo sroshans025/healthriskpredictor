@@ -62,7 +62,7 @@ export function toast({ type = "info", title, message = "", action, duration = 4
   el.innerHTML = `<span class="toast__icon">${icon(ic)}</span>
     <div class="toast__body"><p class="toast__title">${esc(title)}</p>${message ? `<p class="toast__msg">${esc(message)}</p>` : ""}</div>
     ${action ? `<button type="button" class="toast__action">${esc(action.label)}</button>` : ""}
-    <button type="button" class="btn btn--icon btn--sm" aria-label="Dismiss">${icon("x", "icon--sm")}</button>`;
+    <button type="button" class="tool" aria-label="Dismiss">${icon("x", "icon--sm")}</button>`;
   const remove = () => {
     el.classList.add("is-leaving");
     setTimeout(() => el.remove(), 250);
@@ -143,31 +143,6 @@ export function confirmDialog({ title, body, confirmLabel = "Delete" }) {
     openModal("confirm-modal");
     ok.focus();
   });
-}
-
-// ---------- Tabs (WAI-ARIA pattern with arrow keys) ----------
-export function initTabs(tablist, onChange) {
-  const tabs = $$('[role="tab"]', tablist);
-  const select = (tab, focus = true) => {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-    });
-    if (focus) tab.focus();
-    onChange?.(tab.id);
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => select(tab, false));
-    tab.addEventListener("keydown", (e) => {
-      const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (dir) { e.preventDefault(); select(tabs[(i + dir + tabs.length) % tabs.length]); }
-      if (e.key === "Home") { e.preventDefault(); select(tabs[0]); }
-      if (e.key === "End") { e.preventDefault(); select(tabs[tabs.length - 1]); }
-    });
-  });
-  return { select: (id) => select(document.getElementById(id), false) };
 }
 
 // ---------- Dropdown menus ----------

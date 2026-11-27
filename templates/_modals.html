@@ -1,0 +1,74 @@
+{% from "_macros.html" import icon with context %}
+<div class="modal" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel">
+    <header class="modal__head">
+      <h2 class="modal__title" id="settings-title">Preferences</h2>
+      <button type="button" class="tool" data-close-modal aria-label="Close">{{ icon("x") }}</button>
+    </header>
+    <div class="setting">
+      <div><p class="setting__title" id="pref-theme-label">Appearance</p><p class="setting__hint">Match your device or choose a theme.</p></div>
+      <div class="segmented segmented--sm" role="radiogroup" aria-labelledby="pref-theme-label">
+        <label><input type="radio" name="pref-theme" value="system"><span>System</span></label>
+        <label><input type="radio" name="pref-theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="pref-theme" value="dark"><span>Dark</span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <div><p class="setting__title" id="pref-units-label">Lab units</p><p class="setting__hint">For glucose and cholesterol.</p></div>
+      <div class="segmented segmented--sm" role="radiogroup" aria-labelledby="pref-units-label">
+        <label><input type="radio" name="pref-units" value="mgdl"><span>mg/dL</span></label>
+        <label><input type="radio" name="pref-units" value="mmol"><span>mmol/L</span></label>
+      </div>
+    </div>
+    <div class="setting">
+      <div><p class="setting__title" id="pref-save-label">Save checks to history</p><p class="setting__hint">Stored only in this browser.</p></div>
+      <label class="switch"><input type="checkbox" id="pref-save" aria-labelledby="pref-save-label"><span class="switch__track"><span class="switch__thumb"></span></span></label>
+    </div>
+    <div class="setting">
+      <div><p class="setting__title" id="pref-remember-label">Remember my last answers</p><p class="setting__hint">Pre-fill the check next time.</p></div>
+      <label class="switch"><input type="checkbox" id="pref-remember" aria-labelledby="pref-remember-label"><span class="switch__track"><span class="switch__thumb"></span></span></label>
+    </div>
+    <footer class="modal__foot"><button type="button" class="btn btn--primary" data-close-modal>Done</button></footer>
+  </div>
+</div>
+
+<div class="modal" id="bmi-modal" role="dialog" aria-modal="true" aria-labelledby="bmi-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <form class="modal__panel" id="bmi-form" novalidate>
+    <header class="modal__head">
+      <h2 class="modal__title" id="bmi-title">Work out your BMI</h2>
+      <button type="button" class="tool" data-close-modal aria-label="Close">{{ icon("x") }}</button>
+    </header>
+    <div class="segmented segmented--sm" role="radiogroup" aria-label="Measurement system">
+      <label><input type="radio" name="bmi-system" value="metric" checked><span>Metric</span></label>
+      <label><input type="radio" name="bmi-system" value="imperial"><span>Imperial</span></label>
+    </div>
+    <div class="grid-2" data-system="metric">
+      <div class="field"><label for="bmi-cm">Height</label><div class="input-wrap"><input id="bmi-cm" type="number" inputmode="decimal" placeholder="170"><span class="input-unit">cm</span></div></div>
+      <div class="field"><label for="bmi-kg">Weight</label><div class="input-wrap"><input id="bmi-kg" type="number" inputmode="decimal" placeholder="70"><span class="input-unit">kg</span></div></div>
+    </div>
+    <div class="grid-3" data-system="imperial" hidden>
+      <div class="field"><label for="bmi-ft">Height</label><div class="input-wrap"><input id="bmi-ft" type="number" inputmode="numeric" placeholder="5"><span class="input-unit">ft</span></div></div>
+      <div class="field"><label for="bmi-in">Inches</label><div class="input-wrap"><input id="bmi-in" type="number" inputmode="decimal" placeholder="8"><span class="input-unit">in</span></div></div>
+      <div class="field"><label for="bmi-lb">Weight</label><div class="input-wrap"><input id="bmi-lb" type="number" inputmode="decimal" placeholder="154"><span class="input-unit">lb</span></div></div>
+    </div>
+    <div class="bmi-result" id="bmi-result" aria-live="polite"><span class="muted">Enter your height and weight</span></div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn--primary" id="bmi-apply" disabled>Use this BMI</button>
+    </footer>
+  </form>
+</div>
+
+<div class="modal" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel modal__panel--sm">
+    <header class="modal__head"><h2 class="modal__title" id="confirm-title">Are you sure?</h2></header>
+    <p class="muted" id="confirm-body"></p>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Delete</button>
+    </footer>
+  </div>
+</div>

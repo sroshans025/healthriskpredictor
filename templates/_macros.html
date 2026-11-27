@@ -1,0 +1,36 @@
+{% macro icon(name, cls="") -%}
+<svg class="icon {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{# Responsive, lazy-loaded photo with WebP + JPEG fallback. #}
+{% macro picture(slug, sizes="100vw", eager=False, cls="", alt=None) -%}
+{%- set p = photos[slug] -%}
+<picture class="photo {{ cls }}">
+  <source type="image/webp" srcset="{% for w in p.sizes %}{{ url_for('static', filename='img/photos/' ~ slug ~ '-' ~ w ~ '.webp') }} {{ w }}w{{ ', ' if not loop.last }}{% endfor %}" sizes="{{ sizes }}">
+  <img src="{{ url_for('static', filename='img/photos/' ~ slug ~ '.jpg') }}" width="{{ p.w }}" height="{{ p.h }}"
+       alt="{{ alt if alt is not none else p.alt }}" sizes="{{ sizes }}" decoding="async"
+       {% if eager %}fetchpriority="high"{% else %}loading="lazy"{% endif %} data-fallback>
+</picture>
+{%- endmacro %}
+
+{# Photographic page hero. size: "full" (home) or "page". #}
+{% macro hero(slug, title, lede="", size="page", crumbs=None, title_id="page-title") -%}
+<section class="hero hero--{{ size }}" aria-labelledby="{{ title_id }}">
+  {{ picture(slug, "100vw", eager=True, cls="hero__photo") }}
+  <div class="hero__shade" aria-hidden="true"></div>
+  <div class="container hero__content">
+    {% if crumbs %}
+    <nav class="crumbs" aria-label="Breadcrumb">
+      {% for label, href in crumbs %}<a href="{{ href }}">{{ label }}</a><span aria-hidden="true">/</span>{% endfor %}
+    </nav>
+    {% endif %}
+    <h1 id="{{ title_id }}" class="hero__title">{{ title }}</h1>
+    {% if lede %}<p class="hero__lede">{{ lede }}</p>{% endif %}
+    {{ caller() if caller }}
+  </div>
+</section>
+{%- endmacro %}
+
+{% macro condition_icon(key) -%}
+<span class="cond cond--{{ key }}">{{ icon(key) }}</span>
+{%- endmacro %}

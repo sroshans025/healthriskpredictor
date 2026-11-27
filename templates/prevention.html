@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero with context %}
+{% block title %}Prevention — six habits that lower your risk{% endblock %}
+{% block description %}The everyday habits that lower the risk of heart disease, stroke and type 2 diabetes together, with practical tips.{% endblock %}
+{% block page %}prevention{% endblock %}
+{% block content %}
+{{ hero("fruit-bowl", "Six habits that matter most", "Heart disease, stroke and type 2 diabetes share most of their causes — so the same everyday habits lower all three.", crumbs=[("Home", url_for('home')), ("Learn", url_for('learn'))]) }}
+
+<section class="section">
+  <div class="container">
+    <ol class="habits">
+      {% for h in habits %}
+      <li class="habit reveal {{ 'habit--reverse' if loop.index is even }}">
+        <div class="habit__media">{{ picture(h.photo, "(max-width: 960px) 92vw, 50vw") }}</div>
+        <div class="habit__text">
+          <p class="habit__num">{{ "%02d"|format(loop.index) }}</p>
+          <h2 class="h2">{{ h.title }}</h2>
+          <p class="lede">{{ h.body }}</p>
+          <ul class="checks checks--compact">{% for t in h.tips %}<li>{{ t }}</li>{% endfor %}</ul>
+          <p class="helps">Helps lower:
+            {% for k in h.helps %}<a href="{{ url_for('guide', condition=k) }}" class="chip chip--{{ k }}">{{ guides[k].title }}</a>{% endfor %}
+          </p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="cta-title">
+  {{ picture("road-cyclist", "100vw", cls="band__photo") }}
+  <div class="band__shade" aria-hidden="true"></div>
+  <div class="container band__content reveal">
+    <h2 id="cta-title" class="band__title">Find out which habit would help you most.</h2>
+    <p class="band__text">Your report shows which of your numbers matter most, and the what-if sliders show what a change would do.</p>
+    <a class="btn btn--light btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+  </div>
+</section>
+{% endblock %}

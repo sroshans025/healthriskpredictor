@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero, condition_icon with context %}
+{% set total_records = model_info.models | sum(attribute='records') %}
+{% block title %}Health Risk Predictor — check your heart, stroke and diabetes risk{% endblock %}
+{% block page %}home{% endblock %}
+{% block content %}
+
+{% call hero("home-runner", "Two minutes for a clearer picture of your health.", "Eight everyday measurements. Three of the most common chronic conditions. Honest estimates, the reasons behind them, and what you can do next.", size="full") %}
+  <div class="hero__actions">
+    <a class="btn btn--light btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+    <a class="btn btn--outline-light btn--lg" href="#how">See how it works</a>
+  </div>
+  <a class="scroll-cue" href="#intro" aria-label="Scroll to learn more">{{ icon("arrow-down") }}</a>
+{% endcall %}
+
+<section class="section" id="intro">
+  <div class="container intro reveal">
+    <p class="statement">Most heart attacks, strokes and cases of type 2 diabetes are linked to things you can <em>measure</em> — blood pressure, cholesterol, blood sugar, weight — long before you feel anything.</p>
+    <dl class="figures">
+      <div><dt>{{ "{:,}".format(total_records) }}</dt><dd>patient records in the research behind the estimates</dd></div>
+      <div><dt>8</dt><dd>measurements you probably already know, or can get from one check-up</dd></div>
+      <div><dt>0</dt><dd>health details stored on our servers — your history stays on your device</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section section--flush" aria-labelledby="conditions-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2 id="conditions-title" class="h2">Three conditions, one check</h2>
+      <p class="lede">Each estimate comes from its own model, trained on a published study. Read the guides to understand what drives each risk.</p>
+    </div>
+    <div class="tiles">
+      {% for key in ["heart", "stroke", "diabetes"] %}{% set g = guides[key] %}
+      <a class="tile reveal" href="{{ url_for('guide', condition=key) }}">
+        {{ picture(g.photo, "(max-width: 760px) 92vw, 31vw", cls="tile__photo") }}
+        <div class="tile__body">
+          {{ condition_icon(key) }}
+          <h3 class="tile__title">{{ g.title }}</h3>
+          <p class="tile__text">{{ g.lede }}</p>
+          <span class="tile__link">Read the guide {{ icon("arrow-right") }}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how" aria-labelledby="how-title">
+  <div class="container split">
+    <div class="split__media reveal">{{ picture("bp-overhead", "(max-width: 960px) 92vw, 50vw") }}</div>
+    <div class="split__text reveal">
+      <h2 id="how-title" class="h2">How it works</h2>
+      <ol class="numbered">
+        <li><h3>Tell us eight numbers</h3><p>Age, sex, blood pressure, cholesterol, fasting glucose, BMI and whether you smoke. There's a BMI calculator if you need it.</p></li>
+        <li><h3>See your estimates, explained</h3><p>Each risk comes with the measurements pushing it up or down, compared with the average person in the study.</p></li>
+        <li><h3>Explore and keep track</h3><p>Move the what-if sliders to see what change would matter most, then save your check and watch the trend over time.</p></li>
+      </ol>
+      <a class="btn btn--primary btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="band-title">
+  {{ picture("road-cyclist", "100vw", cls="band__photo") }}
+  <div class="band__shade" aria-hidden="true"></div>
+  <div class="container band__content reveal">
+    <h2 id="band-title" class="band__title">Small changes, measured over time.</h2>
+    <p class="band__text">Every check you run can be saved — privately, in your own browser — so you can see how a few months of walking, cooking or quitting moves the numbers.</p>
+    <a class="btn btn--light btn--lg" href="{{ url_for('history') }}">See your history {{ icon("arrow-right") }}</a>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="prevent-title">
+  <div class="container split split--reverse">
+    <div class="split__media reveal">{{ picture("group-meditation", "(max-width: 960px) 92vw, 50vw") }}</div>
+    <div class="split__text reveal">
+      <h2 id="prevent-title" class="h2">Prevention is mostly ordinary things, done often</h2>
+      <p class="lede">The same handful of habits lowers the risk of all three conditions at once.</p>
+      <ul class="habit-list">
+        <li>{{ icon("leaf") }}Eat more plants, less salt</li>
+        <li>{{ icon("activity") }}Move for 150 minutes a week</li>
+        <li>{{ icon("shield") }}Stop smoking</li>
+        <li>{{ icon("clock") }}Sleep seven to nine hours</li>
+      </ul>
+      <a class="text-link" href="{{ url_for('prevention') }}">Six habits that matter most {{ icon("arrow-right") }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper" aria-labelledby="facts-title">
+  <div class="container">
+    <h2 id="facts-title" class="sr-only">Why it matters</h2>
+    <div class="facts">
+      {% for key in ["heart", "stroke", "diabetes"] %}{% set s = guides[key].stat %}
+      <figure class="fact reveal">
+        <p class="fact__value">{{ s.value }}</p>
+        <figcaption><p class="fact__label">{{ s.label }}</p><p class="fact__source">{{ s.source }}</p></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="band band--tall" aria-labelledby="ready-title">
+  {{ picture("path-runner", "100vw", cls="band__photo") }}
+  <div class="band__shade" aria-hidden="true"></div>
+  <div class="container band__content band__content--center reveal">
+    <h2 id="ready-title" class="band__title">Ready when you are.</h2>
+    <p class="band__text">About two minutes. No account, no sign-up.</p>
+    <a class="btn btn--light btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+  </div>
+</section>
+{% endblock %}

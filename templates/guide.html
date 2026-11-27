@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero, condition_icon with context %}
+{% block title %}{{ guide.title }} — risk factors, warning signs and prevention{% endblock %}
+{% block description %}{{ guide.lede }}{% endblock %}
+{% block page %}guide{% endblock %}
+{% block content %}
+{{ hero(guide.photo, guide.title, guide.lede, crumbs=[("Home", url_for('home')), ("Learn", url_for('learn'))]) }}
+
+<section class="section">
+  <div class="container article-intro">
+    <div class="reveal">
+      <h2 class="h2">What it is</h2>
+      <p class="prose-lg">{{ guide.summary }}</p>
+    </div>
+    <figure class="pullstat reveal">
+      <p class="pullstat__value">{{ guide.stat.value }}</p>
+      <figcaption>{{ guide.stat.label }}<span>— {{ guide.stat.source }}</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section section--paper" aria-labelledby="risk-title">
+  <div class="container">
+    <div class="section-head reveal"><h2 id="risk-title" class="h2">What raises the risk</h2></div>
+    <div class="factor-cols">
+      <div class="reveal">
+        <h3 class="factor-cols__title">Things you can change</h3>
+        <ul class="factors">
+          {% for name, why in guide.changeable %}<li><strong>{{ name }}</strong><span>{{ why }}</span></li>{% endfor %}
+        </ul>
+      </div>
+      <div class="reveal">
+        <h3 class="factor-cols__title">Things you can't</h3>
+        <ul class="factors factors--fixed">
+          {% for name, why in guide.fixed %}<li><strong>{{ name }}</strong><span>{{ why }}</span></li>{% endfor %}
+        </ul>
+        <p class="muted small">You can't change these, but knowing them tells you how closely to watch the others.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="warn-title">
+  <div class="container">
+    <div class="alert-panel reveal">
+      <div class="alert-panel__head">{{ icon("phone") }}<h2 id="warn-title" class="h3">{{ guide.warning_title }}</h2></div>
+      <p>{{ guide.warning_intro }}</p>
+      <ul class="alert-panel__list">{% for w in guide.warning %}<li>{{ w }}</li>{% endfor %}</ul>
+      <p class="alert-panel__note">{{ guide.warning_note }}</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--flush" aria-labelledby="do-title">
+  <div class="container split">
+    <figure class="split__media reveal">
+      {{ picture(guide.inline_photo, "(max-width: 960px) 92vw, 50vw") }}
+      <figcaption class="caption">{{ guide.inline_caption }}</figcaption>
+    </figure>
+    <div class="split__text reveal">
+      <h2 id="do-title" class="h2">What you can do</h2>
+      <ol class="checks">{% for s in guide.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="cta-title">
+  {{ picture("home-runner", "100vw", cls="band__photo") }}
+  <div class="band__shade" aria-hidden="true"></div>
+  <div class="container band__content reveal">
+    <h2 id="cta-title" class="band__title">See where you stand.</h2>
+    <p class="band__text">Get your own {{ guide.title | lower }} estimate, with the factors behind it, in about two minutes.</p>
+    <a class="btn btn--light btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2 class="h2 section-head">Other guides</h2>
+    <div class="tiles tiles--two">
+      {% for k in others %}{% set g = guides[k] %}
+      <a class="tile" href="{{ url_for('guide', condition=k) }}">
+        {{ picture(g.photo, "(max-width: 760px) 92vw, 46vw", cls="tile__photo") }}
+        <div class="tile__body">{{ condition_icon(k) }}<h3 class="tile__title">{{ g.title }}</h3><span class="tile__link">Read the guide {{ icon("arrow-right") }}</span></div>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="sources">
+      <h2 class="h4">Sources</h2>
+      <ul>{% for label, href in guide.sources %}<li><a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ label }} {{ icon("external", "icon--xs") }}</a></li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

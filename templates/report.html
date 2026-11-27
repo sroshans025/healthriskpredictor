@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero with context %}
+{% block title %}Your report — Health Risk Predictor{% endblock %}
+{% block page %}report{% endblock %}
+{% block content %}
+{% call hero("path-runner", "Your report", "Loading your results…", crumbs=[("Home", url_for('home')), ("Check", url_for('check'))]) %}
+  <p class="hero__meta" id="report-date"></p>
+{% endcall %}
+
+<div id="report-missing" class="section" hidden>
+  <div class="container empty">
+    {{ picture("alpine-lake", "(max-width: 760px) 92vw, 560px", cls="empty__photo") }}
+    <h2 class="h2">No report to show yet</h2>
+    <p class="lede">Run a check to see your estimates here. If you opened a saved report, it may have been deleted from this browser.</p>
+    <div class="empty__actions">
+      <a class="btn btn--primary btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+      <a class="btn btn--ghost btn--lg" href="{{ url_for('history') }}">Open history</a>
+    </div>
+  </div>
+</div>
+
+<div id="report" hidden>
+  <div class="actionbar no-print">
+    <div class="container actionbar__inner">
+      <div class="note" id="note-row">
+        {{ icon("edit", "icon--sm") }}
+        <label for="report-note" class="sr-only">Note for this check</label>
+        <input id="report-note" type="text" maxlength="80" placeholder="Add a note, e.g. “after 3 months of walking”" autocomplete="off">
+        <span class="note__status" id="note-status"></span>
+      </div>
+      <div class="actionbar__buttons">
+        <button type="button" class="btn btn--ghost" id="print-btn">{{ icon("printer") }}<span>Print or save PDF</span></button>
+        <a class="btn btn--ghost" href="{{ url_for('history') }}">{{ icon("clock") }}<span>History</span></a>
+        <a class="btn btn--primary" href="{{ url_for('check') }}">{{ icon("plus") }}<span>New check</span></a>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" aria-labelledby="estimates-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="estimates-title" class="h2">Your estimates</h2>
+        <p class="lede" id="report-sub"></p>
+      </div>
+      <div class="risks" id="risk-cards"></div>
+      <p class="fineprint">{{ icon("info", "icon--sm") }}Estimates show the chance that someone with your measurements had the condition in the study. Marks on each bar show where moderate and high risk begin.</p>
+    </div>
+  </section>
+
+  <section class="section section--paper" aria-labelledby="numbers-title">
+    <div class="container split split--top">
+      <div>
+        <h2 id="numbers-title" class="h2">Your numbers</h2>
+        <p class="lede">How each measurement compares with guideline targets.</p>
+      </div>
+      <ul class="indicators" id="indicators"></ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="drivers-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="drivers-title" class="h2">What moves your risk</h2>
+        <p class="lede">How much each measurement changes the odds compared with an average person in the study. Bars to the right raise risk; bars to the left lower it.</p>
+      </div>
+      <div class="legend-row"><span class="key key--raise"></span>Raises risk <span class="key key--lower"></span>Lowers risk</div>
+      <div class="drivers" id="drivers"></div>
+    </div>
+  </section>
+
+  <section class="section section--dark no-print" aria-labelledby="whatif-title">
+    <div class="container">
+      <div class="section-head">
+        <h2 id="whatif-title" class="h2">Try a what-if</h2>
+        <p class="lede">Move the things you can change and see how your estimates respond. Nothing here is saved.</p>
+      </div>
+      <div class="whatif">
+        <div class="whatif__controls" id="whatif-controls"></div>
+        <div class="whatif__results" id="whatif-results" aria-live="polite"></div>
+      </div>
+      <button type="button" class="link-btn link-btn--light" id="whatif-reset">{{ icon("rotate", "icon--sm") }}Reset to my values</button>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="next-title">
+    <div class="container split split--top">
+      <div>
+        <h2 id="next-title" class="h2">What to do next</h2>
+        <p class="lede">Most urgent first.</p>
+      </div>
+      <ol class="recs" id="recommendations"></ol>
+    </div>
+  </section>
+
+  <section class="section section--paper no-print" aria-labelledby="read-title">
+    <div class="container">
+      <h2 id="read-title" class="h2">Read more</h2>
+      <div class="tiles tiles--small" id="read-more">
+        {% for key, g in guides.items() %}
+        <a class="tile" href="{{ url_for('guide', condition=key) }}" data-guide="{{ key }}">
+          {{ picture(g.photo, "(max-width: 760px) 92vw, 31vw", cls="tile__photo") }}
+          <div class="tile__body"><h3 class="tile__title">{{ g.title }}</h3><span class="tile__link">Read the guide {{ icon("arrow-right") }}</span></div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="container"><p class="disclaimer">{{ icon("info", "icon--sm") }}These are statistical estimates for education, not a diagnosis. Always discuss your results with a qualified clinician.</p></div>
+</div>
+{% endblock %}

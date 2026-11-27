@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero, condition_icon with context %}
+{% block title %}Learn — Health Risk Predictor{% endblock %}
+{% block description %}Plain-language guides to heart disease, stroke and type 2 diabetes: what raises your risk, the warning signs, and what you can do.{% endblock %}
+{% block page %}learn{% endblock %}
+{% block content %}
+{{ hero("clinician", "Understand the numbers", "Plain-language guides to the three conditions in your check — what they are, what raises the risk, the signs to act on, and what helps.", crumbs=[("Home", url_for('home'))]) }}
+
+<section class="section">
+  <div class="container features">
+    {% for key, g in guides.items() %}
+    <article class="feature reveal {{ 'feature--reverse' if loop.index is even }}">
+      <a class="feature__media" href="{{ url_for('guide', condition=key) }}" tabindex="-1" aria-hidden="true">{{ picture(g.photo, "(max-width: 960px) 92vw, 55vw") }}</a>
+      <div class="feature__text">
+        {{ condition_icon(key) }}
+        <h2 class="h2"><a href="{{ url_for('guide', condition=key) }}">{{ g.title }}</a></h2>
+        <p class="lede">{{ g.lede }}</p>
+        <p class="feature__stat"><strong>{{ g.stat.value }}</strong> {{ g.stat.label }}.</p>
+        <a class="btn btn--primary" href="{{ url_for('guide', condition=key) }}">Read the {{ g.title | lower }} guide {{ icon("arrow-right") }}</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section section--paper">
+  <div class="container">
+    <h2 class="h2 section-head">Keep going</h2>
+    <div class="tiles tiles--two">
+      <a class="tile reveal" href="{{ url_for('prevention') }}">
+        {{ picture("fruit-bowl", "(max-width: 760px) 92vw, 46vw", cls="tile__photo") }}
+        <div class="tile__body"><h3 class="tile__title">Six habits that matter most</h3><p class="tile__text">The everyday changes that lower all three risks at once.</p><span class="tile__link">Prevention {{ icon("arrow-right") }}</span></div>
+      </a>
+      <a class="tile reveal" href="{{ url_for('faq') }}">
+        {{ picture("dog-walk", "(max-width: 760px) 92vw, 46vw", cls="tile__photo") }}
+        <div class="tile__body"><h3 class="tile__title">Questions, answered</h3><p class="tile__text">Measuring at home, accuracy, privacy and sharing results.</p><span class="tile__link">FAQ {{ icon("arrow-right") }}</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

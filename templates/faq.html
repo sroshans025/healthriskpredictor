@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero with context %}
+{% block title %}Questions and answers — Health Risk Predictor{% endblock %}
+{% block page %}faq{% endblock %}
+{% block content %}
+{{ hero("dog-walk", "Questions, answered", "How the check works, how to measure at home, and what happens to your data.", crumbs=[("Home", url_for('home'))]) }}
+
+<section class="section">
+  <div class="container faq">
+    <aside class="faq__aside">
+      <div class="search search--lg">
+        {{ icon("search") }}
+        <label for="faq-search" class="sr-only">Search questions</label>
+        <input id="faq-search" type="search" placeholder="Search questions" autocomplete="off">
+      </div>
+      <nav class="faq__toc" aria-label="Topics">
+        {% for group, items in faq %}<a href="#faq-{{ loop.index }}">{{ group }}<span>{{ items|length }}</span></a>{% endfor %}
+      </nav>
+    </aside>
+    <div class="faq__list">
+      {% for group, items in faq %}
+      <section class="faq__group" id="faq-{{ loop.index }}" aria-labelledby="faq-h-{{ loop.index }}">
+        <h2 class="h3" id="faq-h-{{ loop.index }}">{{ group }}</h2>
+        {% for q, a in items %}
+        <details class="qa">
+          <summary>{{ q }}{{ icon("plus", "qa__icon") }}</summary>
+          <p>{{ a }}</p>
+        </details>
+        {% endfor %}
+      </section>
+      {% endfor %}
+      <p class="table-empty" id="faq-empty" hidden>No questions match. Try another word, or <a href="{{ url_for('about') }}">read how it works</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section section--paper">
+  <div class="container split">
+    <div class="split__media reveal">{{ picture("bp-nurse", "(max-width: 960px) 92vw, 50vw") }}</div>
+    <div class="split__text reveal">
+      <h2 class="h2">Still unsure about a number?</h2>
+      <p class="lede">A nurse, pharmacist or doctor can measure your blood pressure and arrange blood tests for cholesterol and glucose. Many pharmacies offer free blood pressure checks.</p>
+      <a class="btn btn--primary btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

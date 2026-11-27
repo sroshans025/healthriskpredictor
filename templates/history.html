@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero with context %}
+{% block title %}Your history — Health Risk Predictor{% endblock %}
+{% block page %}history{% endblock %}
+{% block content %}
+{{ hero("road-cyclist", "Your history", "Every check you save is kept privately in this browser, so you can see how your numbers change over time.", crumbs=[("Home", url_for('home'))]) }}
+
+<section class="section">
+  <div class="container">
+    <div id="history-empty" class="empty" hidden>
+      {{ picture("forest-cyclist", "(max-width: 760px) 92vw, 560px", cls="empty__photo") }}
+      <h2 class="h2">Nothing saved yet</h2>
+      <p class="lede">Run your first check and it will appear here, ready to compare with the next one.</p>
+      <div class="empty__actions"><a class="btn btn--primary btn--lg" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a></div>
+    </div>
+
+    <div id="history-content" hidden>
+      <div class="history-head">
+        <h2 class="h2">At a glance</h2>
+        <div class="history-head__actions">
+          <div class="dropdown" data-dropdown>
+            <button type="button" class="btn btn--ghost" aria-haspopup="menu" aria-expanded="false" data-dropdown-trigger>{{ icon("download") }}Export{{ icon("chevron-down", "icon--sm") }}</button>
+            <div class="dropdown__menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-export="csv">{{ icon("file") }}Spreadsheet (CSV)</button>
+              <button type="button" role="menuitem" data-export="json">{{ icon("database") }}Data file (JSON)</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn--ghost btn--danger-text" id="clear-history">{{ icon("trash") }}Clear all</button>
+        </div>
+      </div>
+      <div class="stats" id="history-stats"></div>
+
+      <div class="panel chart-panel">
+        <div class="chart-panel__head">
+          <div><h3 class="h4">Risk over time</h3><p class="muted small">Estimated probability at each check</p></div>
+          <div class="legend" id="trend-legend"></div>
+        </div>
+        <div class="trend" id="trend-chart"></div>
+      </div>
+
+      <div class="panel table-panel">
+        <div class="table-toolbar">
+          <div class="search">
+            {{ icon("search") }}
+            <label for="history-search" class="sr-only">Search history</label>
+            <input id="history-search" type="search" placeholder="Search notes, dates or categories" autocomplete="off">
+          </div>
+          <div class="table-toolbar__filters">
+            <label class="select"><span class="sr-only">Filter by overall risk</span>
+              <select id="history-filter"><option value="all">All risk levels</option><option value="high">High</option><option value="moderate">Moderate</option><option value="low">Low</option></select>
+            </label>
+            <label class="select"><span class="sr-only">Sort history</span>
+              <select id="history-sort"><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="heart-desc">Highest heart risk</option><option value="stroke-desc">Highest stroke risk</option><option value="diabetes-desc">Highest diabetes risk</option></select>
+            </label>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead><tr>
+              <th scope="col">Date</th><th scope="col">Note</th><th scope="col" class="num">BP</th><th scope="col" class="num">Glucose</th>
+              <th scope="col" class="num">BMI</th><th scope="col" class="num">Heart</th><th scope="col" class="num">Stroke</th><th scope="col" class="num">Diabetes</th>
+              <th scope="col">Overall</th><th scope="col"><span class="sr-only">Actions</span></th>
+            </tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+          <p class="table-empty" id="history-noresults" hidden>No checks match your search.</p>
+        </div>
+        <div class="pagination" id="history-pagination"></div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_home_page_renders(client):
     res = client.get("/")
     assert res.status_code == 200
@@ -9,8 +12,43 @@ def test_home_page_renders(client):
 
 
 def test_static_assets_served(client):
-    for path in ("/static/css/app.css", "/static/js/app.js", "/static/img/favicon.svg", "/robots.txt"):
+    paths = ["/static/css/app.css", "/static/img/favicon.svg", "/robots.txt", "/sitemap.xml"]
+    paths += [f"/static/js/{m}.js" for m in ("app", "site", "check", "report", "history", "faq", "charts", "store", "api", "ui", "units", "theme")]
+    for path in paths:
         assert client.get(path).status_code == 200, path
+
+
+@pytest.mark.parametrize("path,marker", [
+    ("/", "Two minutes for a clearer picture"),
+    ("/check", 'id="vitals-form"'),
+    ("/report", 'id="report-missing"'),
+    ("/history", 'id="history-content"'),
+    ("/learn", "Understand the numbers"),
+    ("/learn/heart", "Signs of a heart attack"),
+    ("/learn/stroke", "think FAST"),
+    ("/learn/diabetes", "Possible symptoms"),
+    ("/prevention", "Six habits that matter most"),
+    ("/faq", 'id="faq-search"'),
+    ("/about", "Photo credits"),
+])
+def test_pages_render(client, path, marker):
+    res = client.get(path)
+    assert res.status_code == 200, path
+    assert marker in res.get_data(as_text=True)
+
+
+def test_every_page_photo_exists(client):
+    import os
+    from content import PHOTOS
+    root = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "img", "photos")
+    for slug, p in PHOTOS.items():
+        assert os.path.exists(os.path.join(root, f"{slug}.jpg")), slug
+        for w in p["sizes"]:
+            assert os.path.exists(os.path.join(root, f"{slug}-{w}.webp")), (slug, w)
+
+
+def test_unknown_guide_is_404(client):
+    assert client.get("/learn/cancer").status_code == 404
 
 
 def test_health(client):

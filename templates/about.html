@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero, condition_icon with context %}
+{% block title %}How it works — Health Risk Predictor{% endblock %}
+{% block description %}The research data, models, accuracy and limitations behind Health Risk Predictor, and how your privacy is protected.{% endblock %}
+{% block page %}about{% endblock %}
+{% block content %}
+{{ hero("lab-scientist", "How the estimates are made", "Open research data, transparent models, and honesty about what they can't tell you.", crumbs=[("Home", url_for('home'))]) }}
+
+<section class="section">
+  <div class="container article-intro">
+    <div class="reveal">
+      <h2 class="h2">Why this exists</h2>
+      <p class="prose-lg">Blood pressure, cholesterol and blood sugar rarely cause symptoms until they have already done damage. This tool turns the numbers people already have into an understandable estimate — and points to what would help — so the next conversation with a clinician starts from a clearer place.</p>
+    </div>
+    <figure class="pullstat reveal">
+      <p class="pullstat__value">3</p>
+      <figcaption>independent models, each trained on a published research dataset<span>— validated with 5-fold cross-validation</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section section--paper" aria-labelledby="models-title">
+  <div class="container">
+    <div class="section-head reveal">
+      <h2 id="models-title" class="h2">The models</h2>
+      <p class="lede">{{ model_info.algorithm }}, trained only on measurements you can provide. These figures are calculated live each time the service starts.</p>
+    </div>
+    <div class="models">
+      {% for m in model_info.models %}
+      <article class="model reveal">
+        <header class="model__head">{{ condition_icon(m.key) }}<div><h3 class="h4">{{ m.label }}</h3><a class="small" href="{{ m.source_url }}" target="_blank" rel="noopener noreferrer">{{ m.dataset }} {{ icon("external", "icon--xs") }}</a></div></header>
+        <dl class="model__metrics">
+          <div><dt>Records</dt><dd>{{ "{:,}".format(m.records) }}</dd></div>
+          <div><dt>ROC AUC</dt><dd>{{ "%.2f"|format(m.metrics.roc_auc) }}</dd></div>
+          <div><dt>Accuracy</dt><dd>{{ "%.0f"|format(m.metrics.accuracy * 100) }}%</dd></div>
+        </dl>
+        <p class="small"><strong>Uses</strong> {{ m.features | join(", ") | lower }}.</p>
+        <p class="small"><strong>Risk bands</strong> low below {{ "%.0f"|format(m.thresholds[0]*100) }}%, high from {{ "%.0f"|format(m.thresholds[1]*100) }}%. Study average {{ "%.1f"|format(m.positive_rate*100) }}%.</p>
+        <ul class="notes">{% for n in m.notes %}<li>{{ n }}</li>{% endfor %}</ul>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="small muted">ROC AUC measures how well a model ranks people by risk: 0.5 is a coin flip and 1.0 is perfect.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="limits-title">
+  <div class="container split">
+    <div class="split__media reveal">{{ picture("stethoscope", "(max-width: 960px) 92vw, 50vw") }}</div>
+    <div class="split__text reveal">
+      <h2 id="limits-title" class="h2">What it can't tell you</h2>
+      <ul class="checks checks--muted">
+        <li>It can't see family history, medicines, past illness or detailed lab results such as LDL or HbA1c.</li>
+        <li>The studies are small or specific populations — for example, the diabetes data comes only from women of Pima heritage.</li>
+        <li>An estimate describes people like you in a study, not what will happen to you.</li>
+        <li>Clinical tools such as QRISK or the ASCVD calculator, used with your clinician, are more complete.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section section--dark" aria-labelledby="privacy-title">
+  <div class="container privacy">
+    <h2 id="privacy-title" class="h2">Private by design</h2>
+    <div class="privacy__grid">
+      <div class="reveal">{{ icon("lock") }}<h3 class="h4">Nothing stored on the server</h3><p>Your measurements are scored and immediately discarded. They are never written to a database or a log.</p></div>
+      <div class="reveal">{{ icon("database") }}<h3 class="h4">History stays with you</h3><p>Saved checks live in your browser's own storage. Export or delete them whenever you like.</p></div>
+      <div class="reveal">{{ icon("shield") }}<h3 class="h4">No accounts, no trackers</h3><p>No sign-up, no advertising and no third-party analytics scripts.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="credits" aria-labelledby="credits-title">
+  <div class="container">
+    <div class="section-head"><h2 id="credits-title" class="h2">Photo credits</h2><p class="lede">All photographs come from Wikimedia Commons under open licences.</p></div>
+    <ul class="credits">
+      {% for slug, p in photos.items() %}
+      <li>{{ picture(slug, "120px", cls="credits__thumb", alt="") }}
+        <span><a href="{{ p.source }}" target="_blank" rel="noopener noreferrer">{{ p.alt }}</a><br><span class="muted">{{ p.author }} · <a href="{{ license_urls[p.license] }}" target="_blank" rel="noopener noreferrer">{{ p.license }}</a></span></span></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endblock %}

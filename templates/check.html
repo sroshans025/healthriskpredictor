@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, picture, hero with context %}
+{% block title %}Start your check — Health Risk Predictor{% endblock %}
+{% block page %}check{% endblock %}
+{% block content %}
+{{ hero("bp-overhead", "Your check", "Eight measurements, about two minutes. Use your most recent readings — every question shows the healthy range.", crumbs=[("Home", url_for('home'))]) }}
+
+<section class="section section--overlap">
+  <div class="container check">
+    <form id="vitals-form" class="wizard" novalidate>
+      <ol class="wizard__steps" aria-label="Progress">
+        <li data-step-tab="1" aria-current="step"><span>1</span>About you</li>
+        <li data-step-tab="2"><span>2</span>Vitals</li>
+        <li data-step-tab="3"><span>3</span>Lifestyle</li>
+        <li data-step-tab="4"><span>4</span>Review</li>
+      </ol>
+      <div class="wizard__bar" aria-hidden="true"><span id="wizard-progress"></span></div>
+
+      <fieldset class="step" data-step="1">
+        <legend class="step__title">About you</legend>
+        <p class="step__intro">The research behind the estimates recorded age and biological sex, so we need both.</p>
+        <div class="grid-2">
+          <div class="field" data-field="age">
+            <label for="age">Age</label>
+            <div class="input-wrap"><input id="age" name="age" type="number" inputmode="numeric" min="18" max="100" step="1" placeholder="45" required><span class="input-unit">years</span></div>
+            <p class="field__hint">18 to 100</p>
+            <p class="field__error" id="age-error" role="alert"></p>
+          </div>
+          <div class="field" data-field="gender">
+            <span class="label" id="gender-label">Sex assigned at birth</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
+              <label><input type="radio" name="gender" value="female" required><span>Female</span></label>
+              <label><input type="radio" name="gender" value="male"><span>Male</span></label>
+            </div>
+            <p class="field__hint">Changes baseline risk for heart disease and stroke</p>
+            <p class="field__error" id="gender-error" role="alert"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="2" hidden>
+        <legend class="step__title">Vitals</legend>
+        <p class="step__intro">From a home monitor, pharmacy check or recent blood test.</p>
+        <div class="grid-2">
+          <div class="field" data-field="systolic">
+            <label for="systolic">Systolic blood pressure</label>
+            <div class="input-wrap"><input id="systolic" name="systolic" type="number" inputmode="numeric" min="70" max="250" placeholder="120" required><span class="input-unit">mmHg</span></div>
+            <p class="field__hint">The top number · healthy below 120</p>
+            <p class="field__error" id="systolic-error" role="alert"></p>
+          </div>
+          <div class="field" data-field="diastolic">
+            <label for="diastolic">Diastolic blood pressure</label>
+            <div class="input-wrap"><input id="diastolic" name="diastolic" type="number" inputmode="numeric" min="40" max="150" placeholder="80" required><span class="input-unit">mmHg</span></div>
+            <p class="field__hint">The bottom number · healthy below 80</p>
+            <p class="field__error" id="diastolic-error" role="alert"></p>
+          </div>
+          <div class="field" data-field="cholesterol">
+            <label for="cholesterol">Total cholesterol</label>
+            <div class="input-wrap"><input id="cholesterol" name="cholesterol" type="number" inputmode="decimal" step="any" placeholder="190" required><span class="input-unit" data-unit="cholesterol">mg/dL</span></div>
+            <p class="field__hint" data-hint="cholesterol">Healthy below 200 mg/dL</p>
+            <p class="field__error" id="cholesterol-error" role="alert"></p>
+          </div>
+          <div class="field" data-field="glucose">
+            <label for="glucose">Fasting blood glucose</label>
+            <div class="input-wrap"><input id="glucose" name="glucose" type="number" inputmode="decimal" step="any" placeholder="95" required><span class="input-unit" data-unit="glucose">mg/dL</span></div>
+            <p class="field__hint" data-hint="glucose">Healthy 70 to 99 mg/dL</p>
+            <p class="field__error" id="glucose-error" role="alert"></p>
+          </div>
+        </div>
+        <div class="unit-switch">
+          <span id="units-label">My lab results are in</span>
+          <div class="segmented segmented--sm" role="radiogroup" aria-labelledby="units-label">
+            <label><input type="radio" name="units" value="mgdl" checked><span>mg/dL</span></label>
+            <label><input type="radio" name="units" value="mmol"><span>mmol/L</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="3" hidden>
+        <legend class="step__title">Body and lifestyle</legend>
+        <p class="step__intro">Don't know your BMI? Work it out from your height and weight.</p>
+        <div class="grid-2">
+          <div class="field" data-field="bmi">
+            <label for="bmi">Body-mass index (BMI)</label>
+            <div class="input-wrap input-wrap--action"><input id="bmi" name="bmi" type="number" inputmode="decimal" min="10" max="70" step="0.1" placeholder="24.5" required>
+              <button type="button" class="input-action" data-open-modal="bmi-modal">{{ icon("calculator") }}Calculate</button></div>
+            <p class="field__hint">Healthy 18.5 to 24.9</p>
+            <p class="field__error" id="bmi-error" role="alert"></p>
+          </div>
+          <div class="field" data-field="smoking">
+            <span class="label" id="smoking-label">Do you smoke?</span>
+            <div class="segmented" role="radiogroup" aria-labelledby="smoking-label">
+              <label><input type="radio" name="smoking" value="no" required><span>No</span></label>
+              <label><input type="radio" name="smoking" value="yes"><span>Yes</span></label>
+            </div>
+            <p class="field__hint">Cigarettes, cigars or pipes, currently</p>
+            <p class="field__error" id="smoking-error" role="alert"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="step" data-step="4" hidden>
+        <legend class="step__title">Check your answers</legend>
+        <p class="step__intro">Make sure these match your readings. Select a value to change it.</p>
+        <dl class="review" id="review-list"></dl>
+        <p class="privacy-note">{{ icon("lock") }}Your answers are sent securely for scoring and never stored on our servers.</p>
+      </fieldset>
+
+      <div class="wizard__nav">
+        <button type="button" class="btn btn--ghost" id="step-back" hidden>{{ icon("arrow-left") }}Back</button>
+        <button type="button" class="link-btn" id="fill-example">Use example values</button>
+        <button type="button" class="btn btn--primary btn--lg" id="step-next">Continue {{ icon("arrow-right") }}</button>
+        <button type="submit" class="btn btn--primary btn--lg" id="submit-btn" hidden><span class="btn__label">See my results</span><span class="spinner" aria-hidden="true"></span></button>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+    </form>
+
+    <aside class="check__aside">
+      <figure class="aside-card">
+        {{ picture("bp-monitor", "(max-width: 960px) 92vw, 30vw") }}
+        <figcaption>
+          <h2 class="h4">Where to find your numbers</h2>
+          <ul class="tips">
+            <li><strong>Blood pressure</strong> — a home or pharmacy monitor. Sit still for five minutes first.</li>
+            <li><strong>Cholesterol and glucose</strong> — your most recent blood test. Ask your clinic if you're unsure.</li>
+            <li><strong>BMI</strong> — use the calculator in step three.</li>
+          </ul>
+          <a class="text-link" href="{{ url_for('faq') }}">More answers in the FAQ {{ icon("arrow-right") }}</a>
+        </figcaption>
+      </figure>
+    </aside>
+  </div>
+</section>
+
+<div class="loading-screen" id="loading-screen" hidden>
+  <svg class="pulse-line" viewBox="0 0 200 60" aria-hidden="true"><path d="M0 30h50l10-18 14 36 12-28 8 10h106"/></svg>
+  <p>Working out your estimates…</p>
+</div>
+{% endblock %}

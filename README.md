@@ -10,6 +10,19 @@ Estimate your risk of **heart disease**, **stroke** and **type 2 diabetes** from
 
 ---
 
+## Pages
+
+| Page | What it does |
+|---|---|
+| **Home** | Full-screen photographic introduction, the three conditions, how it works, prevention and key facts |
+| **Check** | Four-step guided form with per-step validation, a review step, BMI calculator and mg/dL ↔ mmol/L units |
+| **Report** | Your estimates, numbers vs targets, risk drivers, a what-if simulator, next steps, notes and print/PDF |
+| **History** | Saved checks with trend chart, search, filter, sort, pagination, delete with undo and CSV/JSON export |
+| **Learn** | Plain-language guides to heart disease, stroke and type 2 diabetes: risk factors, warning signs, prevention, sources |
+| **Prevention** | Six evidence-based habits that lower all three risks, with practical tips |
+| **FAQ** | Searchable answers on accuracy, measuring at home and privacy |
+| **About** | Datasets, live model metrics, limitations, privacy and photo credits |
+
 ## Features
 
 - **Three risk models** — calibrated probabilities with low / moderate / high bands and comparison with the study average.
@@ -96,8 +109,7 @@ The project deploys to Vercel using `vercel.json` (`@vercel/python`). Pushing to
 
 ## Credits
 
-- Stethoscope photo by Jacek Halicki, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons.
-- Clinician photo by Shixart1985, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons.
+All photographs come from Wikimedia Commons under open licences (CC0, public domain, CC BY and CC BY-SA). Each author, licence and source link is listed on the site's About page and in `content.py`.
 
 ## Medical disclaimer
 
