@@ -1,212 +1,442 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Health Risk Predictor</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  <script>
-      tailwind.config = {
-          theme: {
-              extend: {
-                  fontFamily: { sans: ['Outfit', 'sans-serif'] },
-                  colors: {
-                      medDark: '#0B1121',
-                      medBlue: '#1E3A8A',
-                      medCyan: '#06B6D4',
-                      medEmerald: '#10B981',
-                      glassBg: 'rgba(15, 23, 42, 0.7)'
-                  }
-              }
-          }
-      }
-  </script>
-</head>
-<body class="antialiased min-h-screen relative overflow-x-hidden text-gray-100 pb-12">
+{% extends "base.html" %}
+{% set total_records = model_info.models | sum(attribute='records') %}
+{% block content %}
 
-  <!-- Ambient Bio-Background -->
-  <div class="fixed inset-0 z-[-1] bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 pointer-events-none"></div>
-  <div class="bg-orb orb-blue"></div>
-  <div class="bg-orb orb-emerald"></div>
-
-  <!-- Navigation -->
-  <nav class="fixed w-full z-50 top-0 bg-medDark/80 backdrop-blur-xl border-b border-white/5">
-      <div class="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medCyan to-blue-600 flex items-center justify-center shadow-[0_0_20px_rgba(6,182,212,0.4)]">
-                  <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
-              </div>
-              <span class="text-2xl font-bold tracking-tight text-white">Health Risk <span class="text-transparent bg-clip-text bg-gradient-to-r from-medCyan to-emerald-400">Predictor</span></span>
-          </div>
-          <div class="hidden sm:flex px-4 py-1.5 rounded-full border border-medCyan/20 bg-medCyan/10 items-center gap-2 text-sm font-medium text-medCyan">
-              <div class="w-2 h-2 rounded-full bg-medCyan animate-pulse"></div>
-              Clinical AI Engine
-          </div>
+<!-- ============================== HERO ============================== -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Heart disease · Stroke · Type 2 diabetes</p>
+      <h1 id="hero-title" class="display">Know where your health stands, in about two minutes.</h1>
+      <p class="lead">Enter eight everyday measurements and get an evidence-based estimate of your risk for three of the most common chronic conditions — with the reasons behind each number and practical next steps.</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary btn--lg" href="#assess">Start free assessment <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn btn--ghost btn--lg" href="#method">How it works</a>
       </div>
-  </nav>
-
-  <main class="max-w-6xl mx-auto pt-32 px-6 relative z-10">
-      
-      <header class="text-center mb-16">
-          <h1 class="text-4xl md:text-5xl font-extrabold mb-4 tracking-tight">
-              Biometric <span class="text-transparent bg-clip-text bg-gradient-to-r from-medEmerald to-medCyan">Diagnostic Analysis</span>
-          </h1>
-          <p class="text-lg text-blue-200/60 max-w-2xl mx-auto font-light">
-              Enter your vital statistics below for an AI-driven multi-disease risk assessment.
-          </p>
-      </header>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          <!-- INPUT FORM -->
-          <div class="lg:col-span-7 glass-card p-8 rounded-3xl relative overflow-hidden group border border-white/10">
-              <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-medCyan to-medEmerald"></div>
-              
-              <div class="flex items-center justify-between mb-8">
-                  <h2 class="text-2xl font-bold text-white flex items-center gap-2">
-                      <span>🩺</span> Patient Vitals
-                  </h2>
-                  <span class="text-xs font-mono text-gray-500 uppercase tracking-widest">Secured Entry</span>
-              </div>
-
-              <form id="healthForm" class="space-y-6">
-                  <!-- Demographics -->
-                  <div class="grid grid-cols-2 gap-6 p-5 bg-white/5 rounded-2xl border border-white/5">
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Age (Years)</label>
-                          <input type="number" id="age" required min="0" max="120" placeholder="e.g. 45" class="custom-input rounded-xl p-3">
-                      </div>
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Biological Sex</label>
-                          <select id="gender" required class="custom-input rounded-xl p-3 appearance-none">
-                              <option value="" disabled selected>Select</option>
-                              <option value="male">Male</option>
-                              <option value="female">Female</option>
-                          </select>
-                      </div>
-                  </div>
-
-                  <!-- Blood Pressure & Body Metrics -->
-                  <div class="grid grid-cols-2 gap-6 p-5 bg-white/5 rounded-2xl border border-white/5">
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider text-rose-400">Systolic BP</label>
-                          <input type="number" id="systolic" required placeholder="120" class="custom-input rounded-xl p-3">
-                      </div>
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider text-rose-400">Diastolic BP</label>
-                          <input type="number" id="diastolic" required placeholder="80" class="custom-input rounded-xl p-3">
-                      </div>
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider text-emerald-400">BMI</label>
-                          <input type="number" id="bmi" step="0.1" required placeholder="24.5" class="custom-input rounded-xl p-3">
-                      </div>
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider text-orange-400">Cholesterol</label>
-                          <input type="number" id="cholesterol" required placeholder="190" class="custom-input rounded-xl p-3">
-                      </div>
-                  </div>
-
-                  <!-- Lifestyle & Glucose -->
-                  <div class="grid grid-cols-2 gap-6 p-5 bg-white/5 rounded-2xl border border-white/5">
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider text-yellow-400">Fasting Glucose</label>
-                          <input type="number" id="glucose" required placeholder="95" class="custom-input rounded-xl p-3">
-                      </div>
-                      <div class="flex flex-col">
-                          <label class="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Smoking Status</label>
-                          <select id="smoking" required class="custom-input rounded-xl p-3 appearance-none">
-                              <option value="" disabled selected>Select</option>
-                              <option value="yes">Current Smoker</option>
-                              <option value="no">Non-Smoker</option>
-                          </select>
-                      </div>
-                  </div>
-
-                  <button type="submit" id="predictBtn" class="w-full btn-glow text-white font-bold py-4 px-6 rounded-xl text-lg flex justify-center items-center gap-3 mt-4">
-                      <span>Generate Diagnostic Report</span>
-                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-                  </button>
-              </form>
-          </div>
-
-          <!-- RESULTS PANEL -->
-          <div class="lg:col-span-5 h-full relative">
-              
-              <!-- Default State -->
-              <div id="defaultState" class="glass-card p-8 rounded-3xl h-full flex flex-col items-center justify-center text-center border border-white/10 opacity-100 transition-opacity duration-500">
-                  <div class="w-24 h-24 rounded-full bg-white/5 border-2 border-dashed border-white/20 flex items-center justify-center mb-6 animate-pulse-slow">
-                      <svg class="w-10 h-10 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                  </div>
-                  <h3 class="text-xl font-bold text-gray-300 mb-2">Awaiting Data</h3>
-                  <p class="text-sm text-gray-500 max-w-[250px]">Enter patient vitals and run diagnostics to view multi-disease risk assessment.</p>
-              </div>
-
-              <!-- Loading State -->
-              <div id="loading" class="glass-card absolute inset-0 rounded-3xl flex flex-col items-center justify-center z-20 border border-medCyan/30 hidden backdrop-blur-2xl bg-medDark/90">
-                  <div class="w-16 h-16 relative">
-                      <div class="absolute inset-0 rounded-full border-t-2 border-medCyan animate-spin"></div>
-                      <div class="absolute inset-2 rounded-full border-b-2 border-medEmerald animate-spin-reverse"></div>
-                  </div>
-                  <h3 class="mt-6 text-lg font-bold text-white tracking-widest uppercase">Processing Array...</h3>
-              </div>
-
-              <!-- Result State -->
-              <div id="result" class="glass-card absolute inset-0 rounded-3xl p-8 flex flex-col z-10 border border-medEmerald/30 hidden bg-medDark/80">
-                  <div class="absolute top-0 right-0 w-40 h-40 bg-medEmerald/10 rounded-full blur-3xl"></div>
-                  
-                  <div class="flex items-center justify-between mb-8 pb-4 border-b border-white/10">
-                      <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                          <span>📋</span> Medical Report
-                      </h2>
-                      <span class="text-xs font-mono text-medEmerald px-3 py-1 rounded-full border border-medEmerald/30 bg-medEmerald/10">COMPLETED</span>
-                  </div>
-
-                  <div class="space-y-4 flex-grow">
-                      <!-- Heart Risk -->
-                      <div class="bg-black/30 p-4 rounded-2xl border border-white/5 flex items-center justify-between">
-                          <div class="flex items-center gap-3">
-                              <div class="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-500">❤️</div>
-                              <span class="font-semibold text-gray-200">Heart Disease</span>
-                          </div>
-                          <span id="heart_risk" class="font-bold text-lg">--</span>
-                      </div>
-
-                      <!-- Diabetes -->
-                      <div class="bg-black/30 p-4 rounded-2xl border border-white/5 flex items-center justify-between">
-                          <div class="flex items-center gap-3">
-                              <div class="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500">🩸</div>
-                              <span class="font-semibold text-gray-200">Diabetes</span>
-                          </div>
-                          <span id="diabetes" class="font-bold text-lg">--</span>
-                      </div>
-
-                      <!-- Stroke -->
-                      <div class="bg-black/30 p-4 rounded-2xl border border-white/5 flex items-center justify-between">
-                          <div class="flex items-center gap-3">
-                              <div class="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">🧠</div>
-                              <span class="font-semibold text-gray-200">Stroke</span>
-                          </div>
-                          <span id="stroke_risk" class="font-bold text-lg">--</span>
-                      </div>
-
-                      <!-- BP Category -->
-                      <div class="bg-black/30 p-4 rounded-2xl border border-white/5 flex flex-col gap-2 mt-6">
-                          <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">Blood Pressure Analysis</span>
-                          <span id="bp_category" class="font-bold text-medCyan text-xl">--</span>
-                      </div>
-                  </div>
-
-                  <button id="resetBtn" class="w-full py-3 rounded-xl border border-white/20 text-white font-medium hover:bg-white/5 transition-colors mt-6">
-                      Clear & Check Another Person
-                  </button>
-              </div>
-          </div>
-
+      <dl class="hero__facts">
+        <div><dt>{{ "{:,}".format(total_records) }}</dt><dd>patient records behind the models</dd></div>
+        <div><dt>3</dt><dd>cross-validated risk models</dd></div>
+        <div><dt>0</dt><dd>health data stored on our servers</dd></div>
+      </dl>
+    </div>
+    <div class="hero__media">
+      <picture>
+        <source type="image/webp" srcset="{{ url_for('static', filename='img/hero-stethoscope-640.webp') }} 640w, {{ url_for('static', filename='img/hero-stethoscope-1200.webp') }} 1200w" sizes="(max-width: 960px) 92vw, 46vw">
+        <img class="hero__img" src="{{ url_for('static', filename='img/hero-stethoscope-1200.jpg') }}"
+             srcset="{{ url_for('static', filename='img/hero-stethoscope-640.jpg') }} 640w, {{ url_for('static', filename='img/hero-stethoscope-1200.jpg') }} 1200w"
+             sizes="(max-width: 960px) 92vw, 46vw" width="1200" height="819" alt="A stethoscope resting on a light grey surface" fetchpriority="high" data-fallback>
+      </picture>
+      <div class="float-card float-card--top">
+        <span class="float-card__icon float-card__icon--brand"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+        <div><strong>Private by design</strong><span>Your history never leaves this device</span></div>
       </div>
-  </main>
+      <div class="float-card float-card--bottom">
+        <span class="float-card__icon float-card__icon--good"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></span>
+        <div><strong>Explained results</strong><span>See which factors move each estimate</span></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
-</body>
-</html>
+<!-- ============================== ASSESSMENT ============================== -->
+<section id="assess" class="section section--tinted" aria-labelledby="assess-title">
+  <div class="container">
+    <header class="section__head">
+      <p class="kicker">Assessment</p>
+      <h2 id="assess-title" class="h2">Your measurements</h2>
+      <p class="muted">Use your most recent readings. Every field shows the healthy range so you know what to aim for.</p>
+    </header>
+
+    <div class="assess">
+      <!-- Form -->
+      <form id="vitals-form" class="card form-card" novalidate aria-describedby="form-progress-label">
+        <div class="form-card__top">
+          <div class="progress" aria-hidden="true"><span class="progress__bar" id="form-progress"></span></div>
+          <p class="form-card__meta"><span id="form-progress-label">0 of 8 completed</span>
+            <button type="button" class="link-btn" id="fill-example">Try an example</button></p>
+        </div>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset__legend"><span class="step">1</span>About you</legend>
+          <div class="grid-2">
+            <div class="field" data-field="age">
+              <label for="age">Age</label>
+              <div class="input-wrap"><input id="age" name="age" type="number" inputmode="numeric" min="18" max="100" step="1" placeholder="45" required><span class="input-unit">years</span></div>
+              <p class="field__hint">18 – 100</p>
+              <p class="field__error" id="age-error" role="alert"></p>
+            </div>
+            <div class="field" data-field="gender">
+              <span class="label" id="gender-label">Sex assigned at birth</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
+                <label><input type="radio" name="gender" value="female" required><span>Female</span></label>
+                <label><input type="radio" name="gender" value="male"><span>Male</span></label>
+              </div>
+              <p class="field__hint">The source studies recorded biological sex</p>
+              <p class="field__error" id="gender-error" role="alert"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset__legend"><span class="step">2</span>Vitals</legend>
+          <div class="grid-2">
+            <div class="field" data-field="systolic">
+              <label for="systolic">Systolic blood pressure</label>
+              <div class="input-wrap"><input id="systolic" name="systolic" type="number" inputmode="numeric" min="70" max="250" placeholder="120" required><span class="input-unit">mmHg</span></div>
+              <p class="field__hint">Top number · healthy below 120</p>
+              <p class="field__error" id="systolic-error" role="alert"></p>
+            </div>
+            <div class="field" data-field="diastolic">
+              <label for="diastolic">Diastolic blood pressure</label>
+              <div class="input-wrap"><input id="diastolic" name="diastolic" type="number" inputmode="numeric" min="40" max="150" placeholder="80" required><span class="input-unit">mmHg</span></div>
+              <p class="field__hint">Bottom number · healthy below 80</p>
+              <p class="field__error" id="diastolic-error" role="alert"></p>
+            </div>
+            <div class="field" data-field="cholesterol">
+              <label for="cholesterol">Total cholesterol</label>
+              <div class="input-wrap"><input id="cholesterol" name="cholesterol" type="number" inputmode="decimal" step="any" placeholder="190" required><span class="input-unit" data-unit="cholesterol">mg/dL</span></div>
+              <p class="field__hint" data-hint="cholesterol">Healthy below 200 mg/dL</p>
+              <p class="field__error" id="cholesterol-error" role="alert"></p>
+            </div>
+            <div class="field" data-field="glucose">
+              <label for="glucose">Fasting blood glucose</label>
+              <div class="input-wrap"><input id="glucose" name="glucose" type="number" inputmode="decimal" step="any" placeholder="95" required><span class="input-unit" data-unit="glucose">mg/dL</span></div>
+              <p class="field__hint" data-hint="glucose">Healthy 70 – 99 mg/dL</p>
+              <p class="field__error" id="glucose-error" role="alert"></p>
+            </div>
+          </div>
+          <div class="unit-switch">
+            <span class="unit-switch__label" id="units-label">Lab units</span>
+            <div class="segmented segmented--sm" role="radiogroup" aria-labelledby="units-label">
+              <label><input type="radio" name="units" value="mgdl" checked><span>mg/dL</span></label>
+              <label><input type="radio" name="units" value="mmol"><span>mmol/L</span></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend class="fieldset__legend"><span class="step">3</span>Body &amp; lifestyle</legend>
+          <div class="grid-2">
+            <div class="field" data-field="bmi">
+              <label for="bmi">Body-mass index (BMI)</label>
+              <div class="input-wrap input-wrap--action"><input id="bmi" name="bmi" type="number" inputmode="decimal" min="10" max="70" step="0.1" placeholder="24.5" required>
+                <button type="button" class="input-action" data-open-modal="bmi-modal"><svg class="icon" aria-hidden="true"><use href="#i-calculator"/></svg>Calculate</button></div>
+              <p class="field__hint">Healthy 18.5 – 24.9</p>
+              <p class="field__error" id="bmi-error" role="alert"></p>
+            </div>
+            <div class="field" data-field="smoking">
+              <span class="label" id="smoking-label">Do you currently smoke?</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="smoking-label">
+                <label><input type="radio" name="smoking" value="no" required><span>No</span></label>
+                <label><input type="radio" name="smoking" value="yes"><span>Yes</span></label>
+              </div>
+              <p class="field__hint">Includes cigarettes, cigars and pipes</p>
+              <p class="field__error" id="smoking-error" role="alert"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-card__actions">
+          <button type="submit" class="btn btn--primary btn--lg btn--block" id="submit-btn">
+            <span class="btn__label">Analyse my risk</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+          <button type="reset" class="btn btn--ghost btn--lg" id="reset-btn">Clear</button>
+        </div>
+        <p class="fineprint"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-lock"/></svg>Values are sent securely for scoring and never stored on the server.</p>
+      </form>
+
+      <!-- Results -->
+      <div class="card results" id="results" aria-live="polite" aria-busy="false" tabindex="-1">
+        <!-- Empty -->
+        <div class="state state--empty" data-state="empty">
+          <svg class="state__art" viewBox="0 0 160 120" aria-hidden="true">
+            <rect x="34" y="14" width="92" height="96" rx="12" class="art-paper"/>
+            <rect x="60" y="6" width="40" height="16" rx="6" class="art-clip"/>
+            <path d="M46 62h18l6-14 10 28 8-20 5 6h21" class="art-pulse"/>
+            <rect x="46" y="86" width="44" height="6" rx="3" class="art-line"/>
+            <rect x="46" y="96" width="30" height="6" rx="3" class="art-line"/>
+          </svg>
+          <h3 class="h3">Your report will appear here</h3>
+          <p class="muted">Complete the form to see:</p>
+          <ul class="checklist">
+            <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Risk estimates for heart disease, stroke and diabetes</li>
+            <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Which of your numbers push each risk up or down</li>
+            <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>A what-if simulator and personalised next steps</li>
+          </ul>
+        </div>
+
+        <!-- Loading -->
+        <div class="state state--loading" data-state="loading" hidden>
+          <div class="skeleton skeleton--title"></div>
+          <div class="skeleton-row"><div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div><div class="skeleton skeleton--card"></div></div>
+          <div class="skeleton skeleton--line"></div><div class="skeleton skeleton--line skeleton--short"></div>
+          <div class="skeleton skeleton--block"></div>
+          <span class="sr-only">Analysing your measurements…</span>
+        </div>
+
+        <!-- Error -->
+        <div class="state state--error" data-state="error" hidden>
+          <span class="state__icon state__icon--critical"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-alert-octagon"/></svg></span>
+          <h3 class="h3">We couldn't complete the analysis</h3>
+          <p class="muted" id="error-message">Please check your connection and try again.</p>
+          <button type="button" class="btn btn--primary" id="retry-btn"><svg class="icon" aria-hidden="true"><use href="#i-rotate"/></svg>Try again</button>
+        </div>
+
+        <!-- Report -->
+        <div class="report" data-state="report" hidden>
+          <div class="report__head">
+            <div>
+              <p class="kicker" id="report-date"></p>
+              <h3 class="h3 report__title" id="report-headline"></h3>
+              <p class="muted report__sub" id="report-sub"></p>
+            </div>
+            <div class="report__actions no-print">
+              <button type="button" class="btn btn--icon" id="print-btn" title="Print or save as PDF" aria-label="Print or save as PDF"><svg class="icon" aria-hidden="true"><use href="#i-printer"/></svg></button>
+              <button type="button" class="btn btn--icon" id="new-btn" title="Start a new assessment" aria-label="Start a new assessment"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+          </div>
+
+          <div class="note-row no-print" id="note-row">
+            <label for="report-note" class="sr-only">Note for this assessment</label>
+            <svg class="icon icon--sm" aria-hidden="true"><use href="#i-edit"/></svg>
+            <input id="report-note" type="text" maxlength="80" placeholder="Add a note, e.g. “after 3 months of walking”" autocomplete="off">
+            <span class="note-row__status" id="note-status"></span>
+          </div>
+
+          <div class="tabs no-print" role="tablist" aria-label="Report sections">
+            <button role="tab" class="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+            <button role="tab" class="tab" id="tab-drivers" aria-controls="panel-drivers" aria-selected="false" tabindex="-1">Risk drivers</button>
+            <button role="tab" class="tab" id="tab-whatif" aria-controls="panel-whatif" aria-selected="false" tabindex="-1">What-if</button>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+            <div class="risk-grid" id="risk-cards"></div>
+            <h4 class="h4">Your numbers</h4>
+            <ul class="indicators" id="indicators"></ul>
+            <h4 class="h4">Recommended next steps</h4>
+            <ol class="recs" id="recommendations"></ol>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-drivers" aria-labelledby="tab-drivers" hidden>
+            <p class="muted small">How much each measurement moves the estimate compared with an average person in the study. Bars to the right raise risk; bars to the left lower it.</p>
+            <div class="legend-row"><span class="key key--raise"></span>Raises risk <span class="key key--lower"></span>Lowers risk</div>
+            <div id="drivers"></div>
+          </div>
+
+          <div class="tabpanel" role="tabpanel" id="panel-whatif" aria-labelledby="tab-whatif" hidden>
+            <p class="muted small">Adjust the factors you can change and watch your estimates update. Nothing here is saved.</p>
+            <div class="whatif">
+              <div class="whatif__controls" id="whatif-controls"></div>
+              <div class="whatif__results" id="whatif-results" aria-live="polite"></div>
+            </div>
+            <button type="button" class="link-btn" id="whatif-reset"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-rotate"/></svg>Reset to my values</button>
+          </div>
+
+          <p class="disclaimer"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-info"/></svg>These are statistical estimates for education, not a diagnosis. Always discuss your results with a qualified clinician.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== HISTORY ============================== -->
+<section id="history" class="section" aria-labelledby="history-title">
+  <div class="container">
+    <header class="section__head section__head--row">
+      <div>
+        <p class="kicker">History</p>
+        <h2 id="history-title" class="h2">Track changes over time</h2>
+        <p class="muted">Assessments are saved only in this browser. Export them any time to share with your clinician.</p>
+      </div>
+      <div class="toolbar-actions">
+        <div class="dropdown" data-dropdown>
+          <button type="button" class="btn btn--secondary" aria-haspopup="menu" aria-expanded="false" data-dropdown-trigger><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Export<svg class="icon icon--sm" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+          <div class="dropdown__menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-export="csv"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Spreadsheet (CSV)</button>
+            <button type="button" role="menuitem" data-export="json"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg>Data file (JSON)</button>
+          </div>
+        </div>
+        <button type="button" class="btn btn--ghost btn--danger-text" id="clear-history"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Clear all</button>
+      </div>
+    </header>
+
+    <div id="history-empty" class="card empty-history">
+      <svg class="state__art" viewBox="0 0 160 120" aria-hidden="true">
+        <rect x="20" y="20" width="120" height="80" rx="12" class="art-paper"/>
+        <path d="M36 80l22-18 18 10 28-28 20 12" class="art-pulse"/>
+        <circle cx="104" cy="44" r="5" class="art-dot"/>
+      </svg>
+      <h3 class="h3">No saved assessments yet</h3>
+      <p class="muted">Each analysis you run is added here so you can see how your risk changes as your numbers improve.</p>
+      <a href="#assess" class="btn btn--primary">Run your first assessment</a>
+    </div>
+
+    <div id="history-content" hidden>
+      <div class="stats" id="history-stats"></div>
+
+      <div class="card chart-card">
+        <div class="chart-card__head">
+          <div>
+            <h3 class="h4">Risk trend</h3>
+            <p class="muted small">Estimated probability at each assessment</p>
+          </div>
+          <div class="legend" id="trend-legend"></div>
+        </div>
+        <div class="trend" id="trend-chart"></div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-toolbar">
+          <div class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <label for="history-search" class="sr-only">Search history</label>
+            <input id="history-search" type="search" placeholder="Search notes, dates or categories" autocomplete="off">
+          </div>
+          <div class="table-toolbar__filters">
+            <label class="select"><span class="sr-only">Filter by overall risk</span>
+              <select id="history-filter">
+                <option value="all">All risk levels</option>
+                <option value="high">High</option>
+                <option value="moderate">Moderate</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+            <label class="select"><span class="sr-only">Sort history</span>
+              <select id="history-sort">
+                <option value="date-desc">Newest first</option>
+                <option value="date-asc">Oldest first</option>
+                <option value="heart-desc">Highest heart risk</option>
+                <option value="stroke-desc">Highest stroke risk</option>
+                <option value="diabetes-desc">Highest diabetes risk</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Note</th>
+                <th scope="col" class="num">BP</th>
+                <th scope="col" class="num">Glucose</th>
+                <th scope="col" class="num">BMI</th>
+                <th scope="col" class="num">Heart</th>
+                <th scope="col" class="num">Stroke</th>
+                <th scope="col" class="num">Diabetes</th>
+                <th scope="col">Overall</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+          <p class="table-empty" id="history-noresults" hidden>No assessments match your search.</p>
+        </div>
+        <div class="pagination" id="history-pagination"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== METHOD ============================== -->
+<section id="method" class="section section--tinted" aria-labelledby="method-title">
+  <div class="container">
+    <header class="section__head">
+      <p class="kicker">Methodology</p>
+      <h2 id="method-title" class="h2">How the estimates are made</h2>
+      <p class="muted">Transparent models trained on published research datasets — and honest about their limits.</p>
+    </header>
+
+    <ol class="steps">
+      <li class="step-card"><span class="step-card__num">1</span><h3 class="h4">Your inputs are checked</h3><p class="muted">Every value is validated against plausible clinical ranges before it reaches a model.</p></li>
+      <li class="step-card"><span class="step-card__num">2</span><h3 class="h4">Three models score you</h3><p class="muted">{{ model_info.algorithm }} — trained only on measurements you can actually provide.</p></li>
+      <li class="step-card"><span class="step-card__num">3</span><h3 class="h4">Results are explained</h3><p class="muted">Each estimate is broken into per-factor contributions and paired with guideline-based categories.</p></li>
+    </ol>
+
+    <div class="model-grid">
+      {% for m in model_info.models %}
+      <article class="card model-card model-card--{{ m.key }}">
+        <header class="model-card__head">
+          <span class="cond-icon cond-icon--{{ m.key }}"><svg class="icon" aria-hidden="true"><use href="#i-{{ m.key }}"/></svg></span>
+          <div><h3 class="h4">{{ m.label }}</h3><a class="small link" href="{{ m.source_url }}" target="_blank" rel="noopener noreferrer">{{ m.dataset }}<svg class="icon icon--xs" aria-hidden="true"><use href="#i-external"/></svg></a></div>
+        </header>
+        <dl class="metrics">
+          <div><dt>Records</dt><dd>{{ "{:,}".format(m.records) }}</dd></div>
+          <div><dt>ROC AUC</dt><dd>{{ "%.2f"|format(m.metrics.roc_auc) }}</dd></div>
+          <div><dt>Accuracy</dt><dd>{{ "%.0f"|format(m.metrics.accuracy * 100) }}%</dd></div>
+        </dl>
+        <p class="small muted"><strong>Uses:</strong> {{ m.features | join(", ") }}.</p>
+        <p class="small muted"><strong>Risk bands:</strong> low below {{ "%.0f"|format(m.thresholds[0]*100) }}%, high from {{ "%.0f"|format(m.thresholds[1]*100) }}%. Study average {{ "%.1f"|format(m.positive_rate*100) }}%.</p>
+        <ul class="notes">
+          {% for n in m.notes %}<li>{{ n }}</li>{% endfor %}
+        </ul>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="small muted center">Scores are from {{ model_info.models[0].metrics.validation }}. ROC AUC of 0.5 is a coin flip; 1.0 is perfect.</p>
+
+    <div class="clinician card">
+      <picture>
+        <source type="image/webp" srcset="{{ url_for('static', filename='img/clinician-640.webp') }} 640w, {{ url_for('static', filename='img/clinician-1200.webp') }} 1200w" sizes="(max-width: 960px) 92vw, 40vw">
+        <img class="clinician__img" src="{{ url_for('static', filename='img/clinician-640.jpg') }}"
+             srcset="{{ url_for('static', filename='img/clinician-640.jpg') }} 640w, {{ url_for('static', filename='img/clinician-1200.jpg') }} 1200w"
+             sizes="(max-width: 960px) 92vw, 40vw" width="1200" height="800" loading="lazy" decoding="async"
+             alt="A doctor at her desk typing notes during a consultation" data-fallback>
+      </picture>
+      <div class="clinician__body">
+        <p class="kicker">Next step</p>
+        <h3 class="h3">A conversation starter, not a diagnosis</h3>
+        <p class="muted">Population models can't see your family history, medication or lab results. Use your report to have a better-informed conversation with your doctor — print it or export your history before your appointment.</p>
+        <ul class="checklist">
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Bring readings taken on several different days</li>
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Ask about an HbA1c test and a full lipid panel</li>
+          <li><svg class="icon icon--sm" aria-hidden="true"><use href="#i-check"/></svg>Mention any family history of heart disease, stroke or diabetes</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MODALS ============================== -->
+<div class="modal" id="bmi-modal" role="dialog" aria-modal="true" aria-labelledby="bmi-title" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <form class="modal__panel" id="bmi-form" novalidate>
+    <header class="modal__head">
+      <h2 class="h3" id="bmi-title">BMI calculator</h2>
+      <button type="button" class="btn btn--icon" data-close-modal aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </header>
+    <div class="segmented segmented--sm" role="radiogroup" aria-label="Measurement system">
+      <label><input type="radio" name="bmi-system" value="metric" checked><span>Metric</span></label>
+      <label><input type="radio" name="bmi-system" value="imperial"><span>Imperial</span></label>
+    </div>
+    <div class="grid-2" data-system="metric">
+      <div class="field"><label for="bmi-cm">Height</label><div class="input-wrap"><input id="bmi-cm" type="number" inputmode="decimal" placeholder="170"><span class="input-unit">cm</span></div></div>
+      <div class="field"><label for="bmi-kg">Weight</label><div class="input-wrap"><input id="bmi-kg" type="number" inputmode="decimal" placeholder="70"><span class="input-unit">kg</span></div></div>
+    </div>
+    <div class="grid-3" data-system="imperial" hidden>
+      <div class="field"><label for="bmi-ft">Height</label><div class="input-wrap"><input id="bmi-ft" type="number" inputmode="numeric" placeholder="5"><span class="input-unit">ft</span></div></div>
+      <div class="field"><label for="bmi-in"><span class="sr-only">Height inches</span>&nbsp;</label><div class="input-wrap"><input id="bmi-in" type="number" inputmode="decimal" placeholder="8"><span class="input-unit">in</span></div></div>
+      <div class="field"><label for="bmi-lb">Weight</label><div class="input-wrap"><input id="bmi-lb" type="number" inputmode="decimal" placeholder="154"><span class="input-unit">lb</span></div></div>
+    </div>
+    <div class="bmi-result" id="bmi-result" aria-live="polite"><span class="muted">Enter your height and weight</span></div>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn--primary" id="bmi-apply" disabled>Use this BMI</button>
+    </footer>
+  </form>
+</div>
+
+<div class="modal" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body" hidden>
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__panel modal__panel--sm">
+    <header class="modal__head"><h2 class="h3" id="confirm-title">Are you sure?</h2></header>
+    <p class="muted" id="confirm-body"></p>
+    <footer class="modal__foot">
+      <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+      <button type="button" class="btn btn--danger" id="confirm-ok">Delete</button>
+    </footer>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ "Something went wrong" if server_error else "Page not found" }} — Health Risk Predictor{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container narrow center">
+    <svg class="state__art state__art--lg" viewBox="0 0 160 120" aria-hidden="true">
+      <rect x="20" y="20" width="120" height="80" rx="12" class="art-paper"/>
+      <path d="M36 62h22l6-14 10 28 8-20h42" class="art-pulse"/>
+    </svg>
+    <p class="kicker">{{ "Error 500" if server_error else "Error 404" }}</p>
+    <h1 class="h2">{{ "Something went wrong on our side" if server_error else "We couldn't find that page" }}</h1>
+    <p class="muted">{{ "Please try again in a moment." if server_error else "The link may be broken or the page may have moved." }}</p>
+    <p><a class="btn btn--primary" href="{{ url_for('home') }}">Back to the home page</a></p>
+  </div>
+</section>
+{% endblock %}
