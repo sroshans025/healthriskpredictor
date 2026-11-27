@@ -133,3 +133,45 @@ def test_legacy_endpoint_keeps_original_contract(client, vitals):
 def test_legacy_endpoint_missing_fields_no_longer_500(client):
     res = client.post("/predict", json={"age": 55})
     assert res.status_code == 422
+
+
+def test_icons_and_manifest_served(client):
+    for path in ("/favicon.ico", "/static/img/favicon.svg", "/static/img/apple-touch-icon.png",
+                 "/static/img/icon-512.png", "/static/site.webmanifest"):
+        assert client.get(path).status_code == 200, path
+
+
+@pytest.mark.parametrize("body", ["null", "[]", '"text"', "42", "{}"])
+def test_odd_json_bodies_never_500(client, body):
+    res = client.post("/api/predict", data=body, content_type="application/json")
+    assert res.status_code in (400, 422), (body, res.status_code)
+    assert res.get_json()["ok"] is False
+
+
+def test_nan_and_infinity_literals_rejected(client, vitals):
+    raw = '{"age": NaN, "gender": "male", "systolic": Infinity, "diastolic": 80, "cholesterol": 200, "glucose": 90, "bmi": 25, "smoking": "no"}'
+    res = client.post("/api/predict", data=raw, content_type="application/json")
+    assert res.status_code == 422
+    assert {"age", "systolic"} <= set(res.get_json()["error"]["fields"])
+
+
+def test_extra_fields_are_ignored(client, vitals):
+    res = client.post("/api/predict", json={**vitals, "admin": True, "__proto__": {"x": 1}})
+    assert res.status_code == 200
+    assert "admin" not in res.get_json()["data"]["input"]
+
+
+@pytest.mark.parametrize("edge", [
+    dict(age=18, systolic=71, diastolic=40, cholesterol=80, glucose=40, bmi=10),
+    dict(age=100, systolic=250, diastolic=150 - 1, cholesterol=600, glucose=600, bmi=70),
+])
+def test_range_boundaries_are_accepted(client, vitals, edge):
+    res = client.post("/api/predict", json={**vitals, **edge})
+    assert res.status_code == 200, res.get_json()
+    for r in res.get_json()["data"]["risks"].values():
+        assert 0 <= r["probability"] <= 1
+
+
+def test_string_numbers_with_spaces_and_case(client, vitals):
+    res = client.post("/api/predict", json={**vitals, "age": " 45 ", "gender": "FEMALE", "smoking": "No"})
+    assert res.status_code == 200

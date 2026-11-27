@@ -192,7 +192,7 @@ def robots():
 
 @app.get("/favicon.ico")
 def favicon():
-    return send_from_directory(app.static_folder, "img/favicon.svg", mimetype="image/svg+xml")
+    return send_from_directory(app.static_folder, "favicon.ico", mimetype="image/vnd.microsoft.icon")
 
 
 # --------------------------------------------------------------------------

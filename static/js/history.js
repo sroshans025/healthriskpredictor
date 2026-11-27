@@ -167,9 +167,11 @@ export function init() {
   });
   document.addEventListener("units:change", render);
   let width = $("#trend-chart").clientWidth;
-  new ResizeObserver(debounce(() => {
+  const onResize = debounce(() => {
     const w = $("#trend-chart").clientWidth;
     if (w && w !== width) { width = w; render(); }
-  }, 120)).observe($("#trend-chart"));
+  }, 120);
+  if ("ResizeObserver" in window) new ResizeObserver(onResize).observe($("#trend-chart"));
+  else window.addEventListener("resize", onResize);
   render();
 }

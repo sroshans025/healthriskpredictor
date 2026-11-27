@@ -197,13 +197,15 @@ async function submit() {
     const [data] = await Promise.all([predict(collect()), new Promise((r) => setTimeout(r, 700))]);
     const { input, ...report } = data;
     if (settings.rememberInputs) store.setLastInput(input);
-    let target = "/report?session=1";
+    const createdAt = new Date().toISOString();
+    let target = null;
     if (settings.saveHistory) {
-      const { entry } = store.addEntry(input, report);
-      target = `/report?id=${encodeURIComponent(entry.id)}`;
-    } else {
-      store.setSessionReport({ input, report, createdAt: new Date().toISOString() });
+      const { entry, persisted } = store.addEntry(input, report);
+      if (persisted) target = `/report?id=${encodeURIComponent(entry.id)}`;
     }
+    if (!target && store.setSessionReport({ input, report, createdAt })) target = "/report?session=1";
+    // Storage fully blocked (some private modes): carry the answers in the link and re-score there.
+    if (!target) target = `/report?v=${encodeURIComponent(btoa(JSON.stringify(input)))}`;
     window.location.assign(target);
   } catch (err) {
     loading.hidden = true;

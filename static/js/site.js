@@ -46,7 +46,12 @@ function initNav() {
 
 function initReveal() {
   const items = $$(".reveal");
+  // Anything already on screen shows at once; only content below the fold animates.
+  // The "js" class (which hides un-revealed items) is added only here, so if
+  // scripts fail to run, nothing is ever hidden.
+  items.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add("is-visible"); });
   if (!("IntersectionObserver" in window)) { items.forEach((el) => el.classList.add("is-visible")); return; }
+  document.documentElement.classList.add("js");
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) { entry.target.classList.add("is-visible"); io.unobserve(entry.target); }

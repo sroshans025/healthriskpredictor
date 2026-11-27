@@ -26,8 +26,29 @@ function write(key, value) {
   }
 }
 
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** True when this browser lets us keep data between pages (false in some private modes). */
+export function storageAvailable() {
+  try {
+    localStorage.setItem("hrp.probe", "1");
+    localStorage.removeItem("hrp.probe");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // ---------- Settings ----------
-export const getSettings = () => ({ ...DEFAULT_SETTINGS, ...read(KEYS.settings, {}) });
+const VALID = { theme: ["system", "light", "dark"], units: ["mgdl", "mmol"] };
+export function getSettings() {
+  const saved = read(KEYS.settings, {});
+  const s = { ...DEFAULT_SETTINGS, ...(isObject(saved) ? saved : {}) };
+  // Ignore anything tampered with or left over from older versions.
+  for (const [k, allowed] of Object.entries(VALID)) if (!allowed.includes(s[k])) s[k] = DEFAULT_SETTINGS[k];
+  for (const k of ["saveHistory", "rememberInputs"]) if (typeof s[k] !== "boolean") s[k] = DEFAULT_SETTINGS[k];
+  return s;
+}
 export function updateSettings(patch) {
   const next = { ...getSettings(), ...patch };
   write(KEYS.settings, next);
@@ -35,12 +56,20 @@ export function updateSettings(patch) {
 }
 
 // ---------- Last inputs ----------
-export const getLastInput = () => read(KEYS.last, null);
+export const getLastInput = () => { const v = read(KEYS.last, null); return isObject(v) ? v : null; };
 export const setLastInput = (input) => write(KEYS.last, input);
 export const clearLastInput = () => write(KEYS.last, null);
 
 // ---------- History ----------
-const isEntry = (e) => e && typeof e.id === "string" && e.input && e.report && e.createdAt;
+// Only well-formed entries are used, so a corrupted or hand-edited item can't break a page.
+const CONDITION_KEYS = ["heart", "stroke", "diabetes"];
+const isEntry = (e) => isObject(e) && typeof e.id === "string"
+  && !Number.isNaN(Date.parse(e.createdAt))
+  && isObject(e.input) && ["age", "systolic", "diastolic", "cholesterol", "glucose", "bmi"].every((k) => Number.isFinite(e.input[k]))
+  && isObject(e.report) && isObject(e.report.risks) && isObject(e.report.summary)
+  && Array.isArray(e.report.indicators) && Array.isArray(e.report.recommendations)
+  && CONDITION_KEYS.every((k) => isObject(e.report.risks[k]) && Number.isFinite(e.report.risks[k].probability)
+    && Array.isArray(e.report.risks[k].drivers));
 
 export function getHistory() {
   const list = read(KEYS.history, []);
@@ -89,8 +118,11 @@ export const clearHistory = () => write(KEYS.history, []);
 
 // ---------- Latest unsaved report (when history saving is off) ----------
 export function setSessionReport(state) {
-  try { sessionStorage.setItem("hrp.session.v1", JSON.stringify(state)); } catch { memory.set("session", state); }
+  try { sessionStorage.setItem("hrp.session.v1", JSON.stringify(state)); return true; } catch { return false; }
 }
 export function getSessionReport() {
-  try { return JSON.parse(sessionStorage.getItem("hrp.session.v1")); } catch { return memory.get("session") || null; }
+  try {
+    const s = JSON.parse(sessionStorage.getItem("hrp.session.v1"));
+    return isObject(s) && isEntry({ id: "session", ...s }) ? s : null;
+  } catch { return null; }
 }

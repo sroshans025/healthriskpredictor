@@ -14,8 +14,8 @@
 {%- endmacro %}
 
 {# Photographic page hero. size: "full" (home) or "page". #}
-{% macro hero(slug, title, lede="", size="page", crumbs=None, title_id="page-title") -%}
-<section class="hero hero--{{ size }}" aria-labelledby="{{ title_id }}">
+{% macro hero(slug, title, lede="", size="page", crumbs=None, title_id="page-title", overlap=False) -%}
+<section class="hero hero--{{ size }}{{ ' hero--overlap' if overlap }}" aria-labelledby="{{ title_id }}">
   {{ picture(slug, "100vw", eager=True, cls="hero__photo") }}
   <div class="hero__shade" aria-hidden="true"></div>
   <div class="container hero__content">

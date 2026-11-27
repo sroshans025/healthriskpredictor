@@ -12,7 +12,10 @@
   <meta property="og:description" content="{{ self.description() }}">
   <meta property="og:image" content="{{ url_for('static', filename='img/photos/home-runner.jpg', _external=True) }}">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="48x48">
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg', v=asset_version) }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='site.webmanifest') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Figtree:wght@400;500;600;700&display=swap">
@@ -57,6 +60,7 @@
     <div class="menu__foot container"><a class="btn btn--primary btn--lg btn--block" href="{{ url_for('check') }}">Start your check {{ icon("arrow-right") }}</a></div>
   </div>
 
+  <noscript><p class="noscript">This site needs JavaScript to run the check and show your results. Please enable it in your browser settings.</p></noscript>
   <main id="main">
     {% block content %}{% endblock %}
   </main>

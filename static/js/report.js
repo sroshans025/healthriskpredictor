@@ -13,8 +13,18 @@ const HEADLINES = {
 const REC_ICON = { urgent: "alert-octagon", high: "alert-triangle", medium: "info", low: "check-circle" };
 let state = null; // { entryId, input, report, createdAt }
 
-function load() {
+async function load() {
   const params = new URLSearchParams(window.location.search);
+  if (params.get("v")) {
+    // Answers carried in the link because this browser blocks storage: score them again.
+    try {
+      const vitals = JSON.parse(atob(params.get("v")));
+      const { input, ...report } = await predict(vitals);
+      return { entryId: null, input, report, createdAt: new Date().toISOString() };
+    } catch {
+      return null;
+    }
+  }
   const history = store.getHistory();
   if (params.get("id")) {
     const entry = history.find((e) => e.id === params.get("id"));
@@ -201,8 +211,8 @@ function initNote() {
   $("#report-note").addEventListener("input", (e) => { $("#note-status").textContent = ""; save(e.target.value); });
 }
 
-export function init() {
-  state = load();
+export async function init() {
+  state = await load();
   if (!state) {
     $("#page-title").textContent = "No report yet";
     $(".hero__lede").textContent = "Run a check and your results will appear here.";

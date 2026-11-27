@@ -3,7 +3,7 @@
 {% block title %}Start your check — Health Risk Predictor{% endblock %}
 {% block page %}check{% endblock %}
 {% block content %}
-{{ hero("bp-overhead", "Your check", "Eight measurements, about two minutes. Use your most recent readings — every question shows the healthy range.", crumbs=[("Home", url_for('home'))]) }}
+{{ hero("bp-overhead", "Your check", "Eight measurements, about two minutes. Use your most recent readings — every question shows the healthy range.", crumbs=[("Home", url_for('home'))], overlap=True) }}
 
 <section class="section section--overlap">
   <div class="container check">

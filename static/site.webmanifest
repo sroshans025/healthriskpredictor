@@ -1,0 +1,12 @@
+{
+  "name": "Health Risk Predictor",
+  "short_name": "Health Risk",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f1ea",
+  "theme_color": "#1c2b26",
+  "icons": [
+    { "src": "/static/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/static/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
