@@ -1,75 +1,104 @@
-# 🩺 Health Risk Predictor
+# Health Risk Predictor
 
-A cutting-edge, clinical AI diagnostic web application that utilizes **Machine Learning** to perform multi-disease risk assessments based on patient biometrics and vital statistics.
+Estimate your risk of **heart disease**, **stroke** and **type 2 diabetes** from eight everyday measurements — with explained results, a what-if simulator and private, on-device history.
 
-![UI Preview](https://img.shields.io/badge/UI-Clinical_Glassmorphism-06B6D4?style=for-the-badge)
-![Tech Stack](https://img.shields.io/badge/Flask-0B1121?style=for-the-badge&logo=flask&logoColor=white)
-![Scikit-Learn](https://img.shields.io/badge/scikit--learn-%23F7931E.svg?style=for-the-badge&logo=scikit-learn&logoColor=white)
-![Vercel Ready](https://img.shields.io/badge/Vercel-Deployed-black?style=for-the-badge&logo=vercel&logoColor=white)
+**Live:** https://healthriskpredictor.vercel.app
 
----
-
-## ✨ Features
-
-- **Multi-Disease Prediction:** Simultaneously evaluates the risk of **Heart Disease**, **Stroke**, and **Diabetes** using Scikit-Learn predictive models.
-- **Biometric Vitals Processing:** Analyzes complex health indicators including Systolic/Diastolic Blood Pressure, Fasting Glucose, Cholesterol, BMI, and Lifestyle factors (Smoking status).
-- **Automated BP Categorization:** Instantly categorizes Blood Pressure (e.g., Normal, Elevated, Stage 1 Hypertension) according to clinical guidelines.
-- **Premium Clinical UI:** Features an immersive, dark-mode medical dashboard with glassmorphism, glowing custom sliders, and smooth CSS animations (scanning radar effects).
-- **Vercel Serverless Ready:** Optimized Python 3.12 dependencies and routing via `vercel.json` to deploy flawlessly on Vercel's serverless functions.
+![Flask](https://img.shields.io/badge/Flask-3.1-0B1121?logo=flask&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?logo=scikit-learn&logoColor=white)
+![Vercel](https://img.shields.io/badge/Deployed%20on-Vercel-black?logo=vercel)
 
 ---
 
-## 🛠️ Technology Stack
+## Features
 
-* **Backend Framework:** Flask (Python 3.12)
-* **Machine Learning:** Scikit-Learn (Predictive models & StandardScaler), Pandas, Numpy
-* **Frontend:** HTML5, Tailwind CSS, Vanilla JavaScript
-* **Deployment:** Vercel (Serverless Functions)
+- **Three risk models** — calibrated probabilities with low / moderate / high bands and comparison with the study average.
+- **Explained results** — per-factor contributions show which measurements raise or lower each estimate.
+- **What-if simulator** — move sliders for blood pressure, cholesterol, glucose, BMI and smoking to see how estimates change.
+- **Guideline-based categories** — blood pressure (ACC/AHA 2017), fasting glucose (ADA), cholesterol and BMI, with prioritised next steps.
+- **History & trends** — every assessment is saved in the browser only; search, filter, sort, paginate, add notes, view a trend chart, and export to CSV or JSON.
+- **Printable report** — a clean print / save-as-PDF layout to take to your clinician.
+- **Preferences** — light / dark / system theme, mg/dL or mmol/L lab units, BMI calculator, optional pre-filled inputs.
+- **Accessible & responsive** — keyboard-navigable tabs, menus and dialogs, screen-reader labels, reduced-motion support, mobile to desktop layouts.
 
----
+## How the models work
 
-## 🚀 How to Run Locally
+| Condition | Dataset | Records | Inputs used | ROC AUC* |
+|---|---|---|---|---|
+| Heart disease | UCI Cleveland Heart Disease | 303 | age, sex, systolic BP, cholesterol, glucose > 120 | ~0.71 |
+| Stroke | Stroke Prediction Dataset | 4,981 | age, sex, hypertension, glucose, BMI, smoking | ~0.84 |
+| Type 2 diabetes | Pima Indians Diabetes Database | 768 | glucose, diastolic BP, BMI, age | ~0.83 |
 
-### 1. Clone the repository
+\*5-fold stratified cross-validation, computed at startup and shown live in the app.
+
+Each model is a logistic regression (median imputation + standard scaling) trained **only on measurements a person can provide**, so predictions use inputs that match the training data. Training takes well under a second, so models are built when the server starts — no binary model files are committed.
+
+> The widely shared `heart.csv` encodes the label inverted (`target = 1` rows have the healthy profile). The training code corrects for this.
+
+## API
+
+All endpoints return JSON. Errors use `{ "ok": false, "error": { "code", "message", "fields?" } }`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/predict` | Score vitals. Body: `age, gender (male/female), systolic, diastolic, cholesterol (mg/dL), glucose (mg/dL), bmi, smoking (yes/no)` |
+| `GET` | `/api/model-info` | Datasets, features, risk bands and validation metrics |
+| `GET` | `/api/health` | Health check |
+| `POST` | `/predict` | Original endpoint, kept for backwards compatibility |
+
+Invalid input returns `422` with a message per field; non-JSON returns `415`; bodies over 16 KB return `413`.
+
+## Run locally
+
 ```bash
-git clone https://github.com/yourusername/healthriskpredictor-main.git
-cd healthriskpredictor-main
-```
-
-### 2. Create a Virtual Environment (Optional but recommended)
-```bash
+git clone https://github.com/sroshans025/healthriskpredictor.git
+cd healthriskpredictor
 python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On Mac/Linux:
-source .venv/bin/activate
-```
-
-### 3. Install Dependencies
-```bash
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+python app.py            # http://127.0.0.1:5000
 ```
 
-### 4. Start the Flask Server
+Optional environment variables: `PORT`, `HOST`, `FLASK_DEBUG=1`, `LOG_LEVEL`.
+
+The original command-line mode is still available: `python backend.py`.
+
+## Tests
+
 ```bash
-python app.py
+pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-### 5. View Dashboard
-Open your browser and navigate to: [http://localhost:5000](http://localhost:5000)
+## Project structure
 
----
+```
+app.py            Flask app: pages, JSON API, error handling, security headers
+backend.py        Model training, prediction, explanations, clinical categories, CLI
+validation.py     Request validation
+templates/        Jinja templates (base layout, home page, 404)
+static/css/       Design system and component styles
+static/js/        ES modules: app, api client, charts, storage, UI helpers
+static/img/       Optimised WebP/JPEG images and favicon
+tests/            pytest suite for the API, models and validation
+*.csv             Training datasets
+```
 
-## ☁️ How to Deploy on Vercel
+## Privacy & security
 
-This application is fully optimized for Vercel deployment and has been patched for Python 3.12 dependency compatibility.
+- Health values are sent only to score them; the server does not store or log them.
+- History lives in the browser's local storage and can be exported or cleared at any time.
+- Strict Content-Security-Policy (no inline scripts), `nosniff`, frame denial, HSTS and `no-store` caching on API responses.
 
-1. Push your code to a GitHub repository.
-2. Go to your [Vercel Dashboard](https://vercel.com/dashboard) and click **Add New > Project**.
-3. Import your repository.
-4. Click **Deploy**. Vercel will use the provided `vercel.json` and `requirements.txt` to instantly build and deploy your Flask app.
+## Deploy
 
----
+The project deploys to Vercel using `vercel.json` (`@vercel/python`). Pushing to `main` triggers a production deployment.
 
-## ⚠️ Medical Disclaimer
-**This application is an AI predictive model built for educational and software demonstration purposes only. It is NOT a substitute for professional medical advice, diagnosis, or treatment.**
+## Credits
+
+- Stethoscope photo by Jacek Halicki, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via Wikimedia Commons.
+- Clinician photo by Shixart1985, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), via Wikimedia Commons.
+
+## Medical disclaimer
+
+This application is for education only. It is **not** a substitute for professional medical advice, diagnosis or treatment.
