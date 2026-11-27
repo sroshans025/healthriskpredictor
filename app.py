@@ -1,63 +1,208 @@
-from flask import Flask, render_template, request, jsonify
-from backend import prepare_models, bp_category, diabetes_level  # Import your existing backend functions
-import pandas as pd
+"""Flask entry point for Health Risk Predictor (also the Vercel function)."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import os
+import time
+import uuid
+
+from flask import Flask, g, jsonify, render_template, request, send_from_directory
+from werkzeug.exceptions import HTTPException
+
+from backend import MODEL_VERSION, diabetes_level, model_info, predict_risk, prepare_models
+from validation import validate_vitals
+
+logging.basicConfig(
+    level=os.environ.get("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+log = logging.getLogger("healthrisk.api")
 
 app = Flask(__name__)
+app.config.update(
+    MAX_CONTENT_LENGTH=16 * 1024,          # vitals payloads are tiny
+    SEND_FILE_MAX_AGE_DEFAULT=60 * 60 * 24 * 30,  # static assets are cache-busted below
+)
 
-# Prepare ML models once
-ctx = prepare_models()
+app.json.sort_keys = False
 
-@app.route('/')
+# Models train in well under a second, once per process / serverless cold start.
+MODELS = prepare_models()
+MODEL_INFO = model_info(MODELS)
+
+
+def _asset_version() -> str:
+    """Short content hash of the static folder, used to bust browser caches."""
+    digest = hashlib.sha1()
+    for root, _, files in sorted(os.walk(app.static_folder)):
+        for name in sorted(files):
+            with open(os.path.join(root, name), "rb") as fh:
+                digest.update(fh.read())
+    return digest.hexdigest()[:10]
+
+
+ASSET_VERSION = _asset_version()
+
+
+@app.context_processor
+def inject_globals():
+    return {"asset_version": ASSET_VERSION, "model_version": MODEL_VERSION}
+
+
+# --------------------------------------------------------------------------
+# Request lifecycle: request ids, timing, security headers
+# --------------------------------------------------------------------------
+
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    "img-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+
+
+@app.before_request
+def _start_timer():
+    g.request_id = request.headers.get("X-Request-ID", "")[:64] or uuid.uuid4().hex[:12]
+    g.started = time.perf_counter()
+
+
+@app.after_request
+def _finalize(response):
+    response.headers["X-Request-ID"] = g.get("request_id", "")
+    response.headers.setdefault("Content-Security-Policy", CSP)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.path.startswith("/api/") or request.path == "/predict":
+        # Responses contain personal health information: never cache them.
+        response.headers["Cache-Control"] = "no-store"
+    if request.path.startswith("/api/") or request.path == "/predict":
+        elapsed = (time.perf_counter() - g.get("started", time.perf_counter())) * 1000
+        # Deliberately log no request body: it contains health data.
+        log.info("%s %s %s %.1fms id=%s", request.method, request.path, response.status_code, elapsed, g.get("request_id"))
+    return response
+
+
+def api_error(status: int, code: str, message: str, fields: dict | None = None):
+    body = {"ok": False, "error": {"code": code, "message": message}}
+    if fields:
+        body["error"]["fields"] = fields
+    return jsonify(body), status
+
+
+@app.errorhandler(HTTPException)
+def _http_error(exc: HTTPException):
+    if request.path.startswith("/api/") or request.path == "/predict":
+        code = (exc.name or "error").lower().replace(" ", "_")
+        messages = {413: "Request body is too large."}
+        return api_error(exc.code or 500, code, messages.get(exc.code, exc.description))
+    if exc.code == 404:
+        return render_template("404.html"), 404
+    return exc
+
+
+@app.errorhandler(Exception)
+def _unhandled(exc: Exception):
+    log.exception("Unhandled error id=%s", g.get("request_id"))
+    if request.path.startswith("/api/") or request.path == "/predict":
+        return api_error(500, "internal_error", "Something went wrong on our side. Please try again.")
+    return render_template("404.html", server_error=True), 500
+
+
+# --------------------------------------------------------------------------
+# Pages
+# --------------------------------------------------------------------------
+
+@app.get("/")
 def home():
-    return render_template('index.html')
-
-@app.route('/predict', methods=['POST'])
-def predict():
-    data = request.get_json()
-
-    # Extract values
-    age = int(data['age'])
-    gender = data['gender'].lower()
-    systolic = int(data['systolic'])
-    diastolic = int(data['diastolic'])
-    cholesterol = float(data['cholesterol'])
-    glucose = float(data['glucose'])
-    bmi = float(data['bmi'])
-    smoking = data['smoking'].lower()
-
-    # Encode
-    gender_enc = 1 if gender == "male" else 0
-    smoking_enc = 1 if smoking == "yes" else 0
-    hypertension = 1 if systolic >= 140 or diastolic >= 90 else 0
-
-    model_heart = ctx['model_heart']
-    model_stroke = ctx['model_stroke']
-    model_diabetes = ctx['model_diabetes']
-    scaler_heart = ctx['scaler_heart']
-    scaler_stroke = ctx['scaler_stroke']
-    scaler_diabetes = ctx['scaler_diabetes']
-
-    X_heart_cols = ctx['X_heart_cols']
-    X_stroke_cols = ctx['X_stroke_cols']
-    X_diabetes_cols = ctx['X_diabetes_cols']
-
-    heart_input = pd.DataFrame([[age, gender_enc, cholesterol, systolic, diastolic, bmi, smoking_enc] + [0]*(len(X_heart_cols)-7)], columns=X_heart_cols)
-    stroke_input = pd.DataFrame([[gender_enc, age, hypertension, 0, glucose, smoking_enc, bmi, 0, 0] + [0]*(len(X_stroke_cols)-9)], columns=X_stroke_cols)
-    diabetes_input = pd.DataFrame([[0, glucose, 0, 0, 0, bmi, 0, age] + [0]*(len(X_diabetes_cols)-8)], columns=X_diabetes_cols)
-
-    heart_pred = model_heart.predict(scaler_heart.transform(heart_input))[0]
-    stroke_pred = model_stroke.predict(scaler_stroke.transform(stroke_input))[0]
-    diabetes_pred = model_diabetes.predict(scaler_diabetes.transform(diabetes_input))[0]
-
-    result = {
-        "heart_risk": "⚠ At Risk" if heart_pred == 1 else "✅ Low Risk",
-        "stroke_risk": "⚠ At Risk" if stroke_pred == 1 else "✅ Low Risk",
-        "diabetes": f"⚠ At Risk ({diabetes_level(glucose)})" if diabetes_pred == 1 else "✅ Low Risk",
-        "bp_category": bp_category(systolic, diastolic)
-    }
-
-    return jsonify(result)
+    return render_template("index.html", model_info=MODEL_INFO)
 
 
-if __name__ == '__main__':
-    app.run(debug=True)
+@app.get("/robots.txt")
+def robots():
+    return send_from_directory(app.static_folder, "robots.txt", mimetype="text/plain")
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(app.static_folder, "img/favicon.svg", mimetype="image/svg+xml")
+
+
+# --------------------------------------------------------------------------
+# API
+# --------------------------------------------------------------------------
+
+def _parse_json():
+    if not request.is_json:
+        return None, api_error(415, "unsupported_media_type", "Send the request as application/json.")
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return None, api_error(400, "invalid_json", "Request body is not valid JSON.")
+    return payload, None
+
+
+@app.get("/api/health")
+def health():
+    return jsonify({"ok": True, "status": "healthy", "model_version": MODEL_VERSION, "models": sorted(MODELS)})
+
+
+@app.get("/api/model-info")
+def get_model_info():
+    response = jsonify({"ok": True, "data": MODEL_INFO})
+    return response
+
+
+@app.post("/api/predict")
+def api_predict():
+    payload, error = _parse_json()
+    if error:
+        return error
+    vitals, errors = validate_vitals(payload)
+    if errors:
+        return api_error(422, "validation_failed", "Some values need attention.", errors)
+    report = predict_risk(MODELS, vitals)
+    return jsonify({"ok": True, "data": {"input": vitals, **report}, "meta": {"model_version": MODEL_VERSION}})
+
+
+@app.post("/predict")
+def legacy_predict():
+    """Original endpoint, kept for existing clients. Adds the new report too."""
+    payload, error = _parse_json()
+    if error:
+        return error
+    vitals, errors = validate_vitals(payload)
+    if errors:
+        return api_error(422, "validation_failed", "Some values need attention.", errors)
+    report = predict_risk(MODELS, vitals)
+    r = report["risks"]
+
+    def legacy(level: str) -> str:
+        return "⚠ At Risk" if level != "low" else "✅ Low Risk"
+
+    return jsonify({
+        "heart_risk": legacy(r["heart"]["level"]),
+        "stroke_risk": legacy(r["stroke"]["level"]),
+        "diabetes": (f"⚠ At Risk ({diabetes_level(vitals['glucose'])})"
+                     if r["diabetes"]["level"] != "low" else "✅ Low Risk"),
+        "bp_category": report["indicators"][0]["category"],
+        "report": report,
+    })
+
+
+if __name__ == "__main__":
+    app.run(
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "5000")),
+        debug=os.environ.get("FLASK_DEBUG") == "1",
+    )
